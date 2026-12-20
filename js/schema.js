@@ -1,0 +1,157 @@
+export const SCHEMA_VERSION = 1;
+
+export function emptyState() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    updatedAt: new Date().toISOString(),
+    settings: { appTitle: 'Цели', incomeBasis: null },
+    areas: [], goals: [], stages: [], incomes: [], tasks: [],
+    occurrences: {},
+  };
+}
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Тип поля: 's' строка, 'n' число, 'i' целое, 'b' булево, 'd' дата YYYY-MM-DD,
+// суффикс '?' — допускает null, массив — допустимые значения (enum).
+// Второй элемент пары — значение по умолчанию (поле можно не передавать).
+function checkType(v, t) {
+  if (Array.isArray(t)) return t.includes(v);
+  if (t.endsWith('?')) return v === null || checkType(v, t.slice(0, -1));
+  switch (t) {
+    case 's': return typeof v === 'string';
+    case 'n': return typeof v === 'number' && Number.isFinite(v);
+    case 'i': return Number.isInteger(v);
+    case 'b': return typeof v === 'boolean';
+    case 'd': return typeof v === 'string' && DATE_RE.test(v);
+    default: return false;
+  }
+}
+
+function clean(obj, spec, where) {
+  if (!isObj(obj)) throw new Error(`${where}: ожидался объект`);
+  const out = {};
+  for (const [key, [type, def]] of Object.entries(spec)) {
+    let v = obj[key];
+    if (v === undefined) {
+      if (def === undefined) throw new Error(`${where}: нет поля «${key}»`);
+      v = def;
+    }
+    if (!checkType(v, type)) throw new Error(`${where}: поле «${key}» имеет неверный тип`);
+    out[key] = v;
+  }
+  return out;
+}
+
+function list(arr, where, fn) {
+  if (!Array.isArray(arr)) throw new Error(`${where}: ожидался массив`);
+  return arr.map((x, i) => fn(x, `${where}[${i}]`));
+}
+
+const STATUSES = ['active', 'done', 'partial', 'postponed'];
+const SOURCES = ['salary', 'bonus', 'freelance', 'other'];
+
+const AREA = { id: ['s'], name: ['s'], archived: ['b', false], order: ['i', 0] };
+const GROUP = { id: ['s'], title: ['s'], order: ['i', 0] };
+const GOAL = {
+  id: ['s'], title: ['s'], outcome: ['s', ''], criterion: ['s', ''], min: ['s', ''], max: ['s', ''],
+  note: ['s', ''], resultNote: ['s', ''], status: [STATUSES, 'active'], order: ['i', 0],
+};
+const STAGE = {
+  id: ['s'], goalId: ['s'], groupId: ['s?', null], title: ['s'], description: ['s', ''], dueHint: ['s', ''],
+  optional: ['b', false], done: ['b', false], doneAt: ['s?', null], order: ['i', 0],
+};
+const INCOME = { id: ['s'], goalId: ['s'], date: ['d'], amount: ['n'], source: [SOURCES, 'other'], note: ['s', ''] };
+const TASK = {
+  id: ['s'], title: ['s'], areaId: ['s?', null], goalId: ['s?', null], stageId: ['s?', null], note: ['s', ''],
+  start: ['d'], repeat: [['none', 'weekly', 'biweekly', 'monthly'], 'none'],
+  monthDay: [null, null], endIndex: ['i?', null], target: ['i?', null], unit: ['s', ''], createdAt: ['s', ''],
+};
+const OCC = { due: ['d?', null], done: ['b', false], doneAt: ['s?', null], progress: ['n', 0], skipped: ['b', false] };
+
+function cleanMetrics(m, where) {
+  if (m === null || m === undefined) return null;
+  if (!isObj(m)) throw new Error(`${where}: ожидался объект или null`);
+  return {
+    columns: list(m.columns, `${where}.columns`, (c, w) => clean(c, { id: ['s'], label: ['s', ''] }, w)),
+    rows: list(m.rows, `${where}.rows`, (r, w) => {
+      const row = clean(r, { id: ['s'], name: ['s', ''], method: ['s', ''] }, w);
+      if (!isObj(r.cells)) throw new Error(`${w}: нет cells`);
+      row.cells = {};
+      for (const [cid, cell] of Object.entries(r.cells)) {
+        row.cells[cid] = clean(cell, { plan: ['s', ''], fact: ['s', ''] }, `${w}.cells.${cid}`);
+      }
+      return row;
+    }),
+  };
+}
+
+function cleanIncome(inc, where) {
+  if (inc === null || inc === undefined) return null;
+  const out = clean(inc, { year: ['i'] }, where);
+  out.targets = list(inc.targets, `${where}.targets`, (t, w) => {
+    const x = clean(t, { id: ['s'], label: ['s', ''], amount: ['n', 0] }, w);
+    if (!Array.isArray(t.sources) || !t.sources.every((s) => SOURCES.includes(s))) {
+      throw new Error(`${w}: неверное поле «sources»`);
+    }
+    x.sources = [...t.sources];
+    return x;
+  });
+  return out;
+}
+
+function cleanTask(t, where) {
+  const { monthDay, ...rest } = TASK;
+  const out = clean(t, rest, where);
+  const md = t.monthDay ?? null;
+  if (!(md === null || md === 'last' || (Number.isInteger(md) && md >= 1 && md <= 31))) {
+    throw new Error(`${where}: неверное поле «monthDay»`);
+  }
+  out.monthDay = md;
+  if (out.target !== null && out.target <= 0) throw new Error(`${where}: «target» должен быть > 0`);
+  return out;
+}
+
+/** Проверяет типы, отбрасывает неизвестные поля, возвращает чистый объект. */
+export function validate(obj) {
+  if (!isObj(obj)) throw new Error('Данные: ожидался объект');
+  if (!Number.isInteger(obj.schemaVersion)) throw new Error('Данные: нет schemaVersion');
+  if (obj.schemaVersion > SCHEMA_VERSION) throw new Error('Данные созданы более новой версией приложения');
+  const s = obj.settings;
+  if (!isObj(s)) throw new Error('settings: ожидался объект');
+  const settings = clean(s, { appTitle: ['s', 'Цели'], incomeBasis: [['net', 'gross', null], null] }, 'settings');
+  if (!isObj(obj.occurrences)) throw new Error('occurrences: ожидался объект');
+  const occurrences = {};
+  for (const [k, v] of Object.entries(obj.occurrences)) occurrences[k] = clean(v, OCC, `occurrences.${k}`);
+  return {
+    schemaVersion: obj.schemaVersion,
+    updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : new Date().toISOString(),
+    settings,
+    areas: list(obj.areas, 'areas', (a, w) => clean(a, AREA, w)),
+    goals: list(obj.goals, 'goals', (g, w) => {
+      const out = clean(g, GOAL, w);
+      out.groups = list(g.groups ?? [], `${w}.groups`, (x, ww) => clean(x, GROUP, ww));
+      out.metrics = cleanMetrics(g.metrics, `${w}.metrics`);
+      out.income = cleanIncome(g.income, `${w}.income`);
+      return out;
+    }),
+    stages: list(obj.stages, 'stages', (x, w) => clean(x, STAGE, w)),
+    incomes: list(obj.incomes, 'incomes', (x, w) => clean(x, INCOME, w)),
+    tasks: list(obj.tasks, 'tasks', cleanTask),
+    occurrences,
+  };
+}
+
+// Цепочка миграций: MIGRATIONS[n] переводит vN → vN+1. Для v1 пока пусто.
+const MIGRATIONS = {};
+
+export function migrate(obj) {
+  let cur = obj;
+  while (cur.schemaVersion < SCHEMA_VERSION) {
+    const step = MIGRATIONS[cur.schemaVersion];
+    if (!step) throw new Error(`Нет миграции с версии ${cur.schemaVersion}`);
+    cur = step(cur);
+  }
+  return cur;
+}

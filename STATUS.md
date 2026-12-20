@@ -4,7 +4,7 @@
 
 | # | Задача | Рекоменд. модель | Статус | Отчёт |
 |---|---|---|---|---|
-| T01 | [Каркас, store, даты](tasks/T01-core.md) | Sonnet | todo | |
+| T01 | [Каркас, store, даты](tasks/T01-core.md) | Sonnet | done | [отчёт](reports/T01.md) |
 | T02 | [Стратегия: цели, группы, этапы](tasks/T02-strategy.md) | Haiku | todo | |
 | T03 | [Модули: таблица показателей и деньги](tasks/T03-modules.md) | Haiku | todo | |
 | T04 | [Движок повторов и мутации задач](tasks/T04-recurrence.md) | Sonnet | todo | |

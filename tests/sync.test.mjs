@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../js/store.js';
 import { createSync } from '../js/sync/controller.js';
+import { emptyState } from '../js/schema.js';
 import { toBase64, fromBase64 } from '../js/sync/github.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
@@ -109,4 +110,24 @@ test('изменение во время push не теряется', async () =
   await wait(); await wait(); await wait();
   assert.equal(JSON.parse(srv.file).settings.appTitle, 'Во время push');
   assert.equal(a.sync.getStatus().status, 'ok');
+});
+
+test('нетронутый seed молча заменяется версией с сервера, без диалога конфликта', async () => {
+  const srv = fakeServer();
+  const a = setup(srv); addGoal(a.store, 'Сервер'); await a.sync.syncNow();
+  // устройство B: только что загружен seed (pristine), токен уже настроен
+  const storage = mem();
+  storage.setItem('goals.state', JSON.stringify(emptyState()));
+  const seedGoal = { id: 'g_seed', title: 'Из seed', icon: '', order: 0, groups: [], metrics: null, income: null };
+  storage.setItem('goals.state', JSON.stringify({ ...emptyState(), goals: [seedGoal] }));
+  storage.setItem('goals.pristine', '1');
+  const pristineStore = createStore(storage);
+  assert.equal(pristineStore.isPristine(), true);
+  storage.setItem('goals.sync', JSON.stringify({ token: SECRET }));
+  let asked = false;
+  const sync = createSync({ store: pristineStore, storage, fetchFn: srv.fetch, onConflict: async () => { asked = true; return 'local'; }, debounceMs: 0 });
+  await sync.syncNow();
+  assert.equal(asked, false);
+  assert.equal(pristineStore.getState().goals[0].title, 'Сервер');
+  assert.equal(pristineStore.isPristine(), false);
 });

@@ -64,3 +64,28 @@ test('uid: префикс и 10 символов', () => {
   assert.match(uid('g'), /^g_[a-z0-9]{10}$/);
   assert.notEqual(uid('g'), uid('g'));
 });
+
+test('миграция v1 → v2: target сбрасывается, у задач и отметок появляются новые поля', () => {
+  const v1 = {
+    schemaVersion: 1, updatedAt: '2026-12-20T10:00:00.000Z',
+    settings: { appTitle: 'Цели', incomeBasis: null }, areas: [], stages: [], incomes: [], occurrences: { 't_1#0': { due: null, done: false, doneAt: null, progress: 2, skipped: false } },
+    goals: [{ id: 'g_1', title: 'Цель A', order: 0 }],
+    tasks: [{ id: 't_1', title: 'Задача A', areaId: null, goalId: 'g_1', stageId: null, note: '', start: '2027-01-31', repeat: 'none', monthDay: null, endIndex: null, target: 40, unit: 'задач', createdAt: '' }],
+  };
+  const v2 = migrate(validate(v1));
+  assert.equal(v2.schemaVersion, 2);
+  assert.equal(v2.goals[0].icon, '');
+  assert.equal(v2.tasks[0].target, null);
+  assert.deepEqual(v2.tasks[0].subtasks, []);
+  assert.deepEqual(v2.occurrences['t_1#0'].subDone, []);
+  assert.deepEqual(validate(v2), v2, 'v2 проходит validate без изменений');
+});
+
+test('validate принимает подзадачи и отметки; битый subDone отклоняется', () => {
+  const s = { ...emptyState(), tasks: [{ id: 't_1', title: 'Курсач', start: '2027-01-10', subtasks: [{ id: 'st_1', title: 'Глава 1' }] }],
+    occurrences: { 't_1#0': { subDone: ['st_1'] } } };
+  const v = validate(s);
+  assert.deepEqual(v.tasks[0].subtasks, [{ id: 'st_1', title: 'Глава 1' }]);
+  assert.deepEqual(v.occurrences['t_1#0'].subDone, ['st_1']);
+  assert.throws(() => validate({ ...s, occurrences: { 't_1#0': { subDone: 'st_1' } } }), /subDone/);
+});

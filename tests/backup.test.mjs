@@ -8,7 +8,7 @@ function sampleState() {
   const s = emptyState();
   s.areas.push({ id: 'a_1', name: 'Область A', archived: false, order: 0 });
   s.goals.push({
-    id: 'g_1', title: 'Цель A', outcome: '', criterion: '', min: '', max: '', note: '', resultNote: '',
+    id: 'g_1', title: 'Цель A', icon: '', outcome: '', criterion: '', min: '', max: '', note: '', resultNote: '',
     status: 'active', order: 0, groups: [{ id: 'sg_1', title: 'Направление 1', order: 0 }],
     metrics: null, income: null,
   });
@@ -19,9 +19,10 @@ function sampleState() {
   s.tasks.push({
     id: 't_1', title: 'Задача A', areaId: 'a_1', goalId: 'g_1', stageId: 's_1', note: '',
     start: '2027-01-31', repeat: 'none', monthDay: null, endIndex: null, target: null, unit: '',
+    subtasks: [{ id: 'st_1', title: 'Подзадача A' }],
     createdAt: '2026-12-20T10:00:00.000Z',
   });
-  s.occurrences['t_1#0'] = { due: null, done: true, doneAt: '2027-01-30T09:00:00.000Z', progress: 0, skipped: false };
+  s.occurrences['t_1#0'] = { due: null, done: true, doneAt: '2027-01-30T09:00:00.000Z', progress: 0, skipped: false, subDone: ['st_1'] };
   return s;
 }
 

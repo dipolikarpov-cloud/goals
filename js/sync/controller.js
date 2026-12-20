@@ -52,7 +52,8 @@ export function createSync({ store, storage, fetchFn = (...a) => fetch(...a), on
       } else if (remote.sha !== cfg.lastSha) {
         // Первая синхронизация (lastSha нет) с непустыми локальными данными — спросить, а не затирать молча.
         const firstSync = !cfg.lastSha;
-        if (isEmpty(store.getState()) || (!cfg.dirty && !firstSync)) await applyRemote(remote);
+        // Нетронутый seed заменяется версией с сервера молча (T11), без диалога конфликта.
+        if (isEmpty(store.getState()) || store.isPristine() || (!cfg.dirty && !firstSync)) await applyRemote(remote);
         else await resolve(remote);
       } else if (cfg.dirty) {
         await push();

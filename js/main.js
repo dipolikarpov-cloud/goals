@@ -1,12 +1,12 @@
 import { createStore } from './store.js';
-import { h, toast, openDialog } from './ui/dom.js';
+import { h, toast, openDialog, svgIcon } from './ui/dom.js';
 import { createSync } from './sync/controller.js';
 import * as strategy from './ui/strategy.js';
 import * as tactics from './ui/tactics.js';
 import * as settings from './ui/settings.js';
 
 // Должна совпадать с VERSION в sw.js при каждом релизе.
-export const APP_VERSION = '0.9.0';
+export const APP_VERSION = '0.11.0';
 
 const TAB_KEY = 'goals.ui.tab';
 const VIEWS = { strategy, tactics, settings };
@@ -59,19 +59,21 @@ function syncIndicator() {
   return h('button', { class: 'icon sync-' + status, 'aria-label': 'Синхронизация', onClick: showInfo }, SYNC_ICON[status]);
 }
 
+const TABS = [['strategy', 'Стратегия', 'target'], ['tactics', 'Тактика', 'calendar'], ['settings', 'Настройки', 'gear']];
+
 function renderHeader() {
   const state = store.getState();
-  const tabBtn = (id, label) =>
+  const tabBtn = ([id, label]) =>
     h('button', { class: 'tab' + (tab === id ? ' active' : ''), onClick: () => setTab(id) }, label);
   document.getElementById('header').replaceChildren(
-    h('span', { class: 'title' }, state.settings.appTitle),
-    h('nav', { class: 'tabs' }, tabBtn('strategy', 'Стратегия'), tabBtn('tactics', 'Тактика')),
+    h('span', { class: 'app-name' }, state.settings.appTitle),
+    h('nav', { class: 'tabs', 'aria-label': 'Разделы' }, tabBtn(TABS[0]), tabBtn(TABS[1]), tabBtn(TABS[2])),
+    h('span', { class: 'large-title' }, TABS.find((t) => t[0] === tab)[1]),
     ...[syncIndicator()].filter(Boolean),
-    h('button', {
-      class: 'icon' + (tab === 'settings' ? ' active' : ''), 'aria-label': 'Настройки',
-      onClick: () => setTab('settings'),
-    }, '⚙'),
   );
+  document.getElementById('tabbar').replaceChildren(...TABS.map(([id, label, icon]) =>
+    h('button', { class: 'tabbtn' + (tab === id ? ' active' : ''), 'aria-current': tab === id ? 'page' : null, onClick: () => setTab(id) },
+      svgIcon(icon), h('span', {}, label))));
 }
 
 function renderAll() {
@@ -84,6 +86,10 @@ function renderAll() {
 store.subscribe(renderAll);
 sync.subscribe(renderHeader);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.syncNow(); });
-sync.syncNow();
 renderAll();
-if (store.getLoadError()) toast('Данные повреждены: копия сохранена, начато с пустого состояния');
+// пустое состояние заполняется исходными целями из data/seed.json; синхронизация — после загрузки
+store.init().then(() => {
+  renderAll();
+  sync.syncNow();
+  if (store.getLoadError()) toast('Данные повреждены: копия сохранена, начато с пустого состояния');
+});

@@ -7,7 +7,7 @@ export function parseKey(key) {
   const i = key.lastIndexOf('#');
   return { taskId: key.slice(0, i), n: Number(key.slice(i + 1)) };
 }
-const isEmptyRec = (r) => r.due == null && !r.done && !r.progress && !r.skipped;
+const isEmptyRec = (r) => r.due == null && !r.done && !r.progress && !r.skipped && !r.subDone.length;
 const isoNow = () => new Date().toISOString();
 
 export function baseDate(task, n) {
@@ -32,6 +32,7 @@ export function occurrence(state, task, n) {
     due: rec.due ?? baseDate(task, n),
     done: !!rec.done, doneAt: rec.doneAt ?? null,
     progress: rec.progress ?? 0, skipped: !!rec.skipped,
+    subDone: rec.subDone ?? [],
   };
 }
 
@@ -86,7 +87,7 @@ export function repeatLabel(task) {
 // ---- мутации (изменяют переданный черновик) ----
 
 function putRec(draft, key, patch) {
-  const rec = { due: null, done: false, doneAt: null, progress: 0, skipped: false, ...(draft.occurrences[key] || {}), ...patch };
+  const rec = { due: null, done: false, doneAt: null, progress: 0, skipped: false, subDone: [], ...(draft.occurrences[key] || {}), ...patch };
   if (isEmptyRec(rec)) delete draft.occurrences[key];
   else draft.occurrences[key] = rec;
 }
@@ -109,6 +110,7 @@ export function createTask(draft, fields) {
     endIndex: fields.endIndex ?? null,
     target: fields.target ?? null,
     unit: fields.unit ?? '',
+    subtasks: fields.subtasks ?? [],
     createdAt: isoNow(),
   };
   draft.tasks.push(task);
@@ -120,6 +122,15 @@ export function updateTaskFields(draft, taskId, fields) {
   const task = findTask(draft, taskId);
   if (!task) return;
   for (const f of SERIES_FIELDS) if (f in fields) task[f] = fields[f];
+  if (fields.subtasks) {
+    // этапы, которых больше нет в задаче, убираем и из отметок экземпляров
+    task.subtasks = fields.subtasks;
+    const alive = new Set(task.subtasks.map((s) => s.id));
+    for (const key of seriesKeys(draft, taskId)) {
+      const rec = draft.occurrences[key];
+      if (rec.subDone.some((id) => !alive.has(id))) putRec(draft, key, { subDone: rec.subDone.filter((id) => alive.has(id)) });
+    }
+  }
   // экземпляры могли стать выполненными/невыполненными при смене цели
   if (task.target != null) {
     for (const key of seriesKeys(draft, taskId)) {
@@ -142,6 +153,13 @@ export function setDone(draft, key, bool) {
     const progress = task.target != null && (rec.progress ?? 0) >= task.target ? task.target - 1 : (rec.progress ?? 0);
     putRec(draft, key, { done: false, doneAt: null, progress });
   }
+}
+
+/** Отметка подзадачи (этапа задачи) у конкретного экземпляра. Главная отметка задачи не меняется. */
+export function setSubDone(draft, key, subId, bool) {
+  const cur = draft.occurrences[key]?.subDone ?? [];
+  const subDone = bool ? [...new Set([...cur, subId])] : cur.filter((id) => id !== subId);
+  putRec(draft, key, { subDone });
 }
 
 export function setProgress(draft, key, v) {

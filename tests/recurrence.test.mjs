@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   baseDate, occurrence, listOccurrences, listOverdue, repeatLabel, createTask, updateTaskFields,
-  setDone, setProgress, moveOne, moveFuture, deleteOne, deleteFuture, deleteSeries,
+  setDone, setProgress, setSubDone, moveOne, moveFuture, deleteOne, deleteFuture, deleteSeries,
 } from '../js/recurrence.js';
 
 const empty = () => ({ tasks: [], occurrences: {} });
@@ -128,4 +128,28 @@ test('repeatLabel', () => {
   assert.equal(repeatLabel({ repeat: 'biweekly' }), 'раз в две недели');
   assert.equal(repeatLabel({ repeat: 'monthly', monthDay: 15 }), 'каждый месяц, 15-го');
   assert.equal(repeatLabel({ repeat: 'monthly', monthDay: 'last' }), 'каждый месяц, в последний день');
+});
+
+test('у соседних повторов независимые отметки подзадач', () => {
+  const s = empty();
+  const t = createTask(s, { title: 'Курсач', start: '2027-01-04', repeat: 'weekly', subtasks: [{ id: 'st_1', title: 'Глава 1' }] });
+  const k0 = `${t.id}#0`;
+  const k1 = `${t.id}#1`;
+  setSubDone(s, k0, 'st_1', true);
+  assert.deepEqual(occurrence(s, t, 0).subDone, ['st_1']);
+  assert.deepEqual(occurrence(s, t, 1).subDone, []);
+  setSubDone(s, k1, 'st_1', true);
+  setSubDone(s, k0, 'st_1', false);
+  assert.deepEqual(occurrence(s, t, 0).subDone, []);
+  assert.deepEqual(occurrence(s, t, 1).subDone, ['st_1']);
+  assert.equal(occurrence(s, t, 0).done, false, 'отметки подзадач не закрывают задачу');
+});
+
+test('удаление этапа убирает его отметки у экземпляров', () => {
+  const s = empty();
+  const t = createTask(s, { title: 'Курсач', start: '2027-01-04', repeat: 'weekly', subtasks: [{ id: 'st_1', title: 'A' }, { id: 'st_2', title: 'B' }] });
+  setSubDone(s, `${t.id}#0`, 'st_1', true);
+  setSubDone(s, `${t.id}#0`, 'st_2', true);
+  updateTaskFields(s, t.id, { subtasks: [{ id: 'st_2', title: 'B' }] });
+  assert.deepEqual(occurrence(s, t, 0).subDone, ['st_2']);
 });

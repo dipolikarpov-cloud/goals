@@ -1,12 +1,12 @@
-// Календарная сетка месяца в режиме «Тактика → Месяц» (T06, SPEC §6).
+// Календарная сетка месяца на вкладке «Тактика» (SPEC §6, T11: день всегда выбран).
 import { h, plural } from './dom.js';
 import { monthGrid } from '../dates.js';
 import { listOccurrences, listOverdue } from '../recurrence.js';
 
 const MON_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const WD_HEAD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const WD_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const parts = (d) => d.split('-').map(Number);
-const pad = (n) => String(n).padStart(2, '0');
 
 /** «12 января» */
 export function dayLabel(d) {
@@ -14,9 +14,15 @@ export function dayLabel(d) {
   return `${day} ${MON_GEN[m - 1]}`;
 }
 
+/** «Пн, 12 января» */
+export function dayTitle(d) {
+  const [y, m, day] = parts(d);
+  return `${WD_SHORT[new Date(Date.UTC(y, m - 1, day)).getUTCDay()]}, ${dayLabel(d)}`;
+}
+
 /**
- * Сетка месяца. t — ui.tactics: { anchor, day }. Тап по дню ставит/снимает фильтр t.day.
- * Тап по дню соседнего месяца переходит к его месяцу и ставит фильтр.
+ * Сетка месяца. t — ui.tactics: { anchor, day }. Тап по дню выбирает его (день всегда выбран).
+ * Тап по дню соседнего месяца переходит к его месяцу и выбирает его.
  */
 export function calendarGrid(state, ui, t, today) {
   const [y, m] = parts(t.anchor);
@@ -30,8 +36,8 @@ export function calendarGrid(state, ui, t, today) {
 
   const onDay = (d) => () => {
     const [dy, dm] = parts(d);
-    if (dm !== m || dy !== y) { t.anchor = d; t.day = d; }
-    else t.day = t.day === d ? null : d;
+    if (dm !== m || dy !== y) t.anchor = d;
+    t.day = d;
     ui.rerender();
   };
 

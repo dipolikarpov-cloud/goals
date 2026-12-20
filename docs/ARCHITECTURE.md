@@ -11,6 +11,7 @@
 index.html              оболочка, <meta CSP>, подключает css/app.css и js/main.js
 manifest.webmanifest
 sw.js
+data/seed.json          исходные цели (schemaVersion 2), грузятся при пустом состоянии (T11)
 icons/                  icon-180.png (apple-touch-icon), icon-192.png, icon-512.png
 css/app.css
 js/
@@ -39,12 +40,12 @@ tests/
   selectors.test.mjs
 ```
 
-## 3. Модель данных (`schemaVersion: 1`)
+## 3. Модель данных (`schemaVersion: 2`)
 Одно JSON-состояние. Все id — строки вида `g_x8k2…` из `uid(prefix)`: префикс + 10 символов из `crypto.getRandomValues`. Даты — строки `YYYY-MM-DD`, моменты времени — ISO-строки.
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "updatedAt": "2027-01-05T10:00:00.000Z",
   "settings": {
     "appTitle": "Цели",
@@ -57,6 +58,7 @@ tests/
     {
       "id": "g_…",
       "title": "Цель A",
+      "icon": "🎓",
       "outcome": "Короткий ожидаемый итог",
       "criterion": "Критерий итогового результата",
       "min": "Минимум (текст, может быть пустым)",
@@ -101,11 +103,12 @@ tests/
       "endIndex": null,
       "target": null,
       "unit": "",
+      "subtasks": [ { "id": "st_…", "title": "Этап задачи" } ],
       "createdAt": "…"
     }
   ],
   "occurrences": {
-    "t_…#0": { "due": null, "done": false, "doneAt": null, "progress": 0, "skipped": false }
+    "t_…#0": { "due": null, "done": false, "doneAt": null, "progress": 0, "skipped": false, "subDone": [] }
   }
 }
 ```
@@ -121,7 +124,10 @@ tests/
 - `stage.groupId`: `null` — этап вне группы (показывается первым), иначе id из `goal.groups`.
 - `task.repeat`: `none` | `weekly` | `biweekly` | `monthly`. `task.monthDay`: для `monthly` — число 1–31 (по умолчанию день из `start`) или `"last"`, иначе `null`.
 - `task.endIndex`: `null` — бесконечная серия, иначе индекс последнего экземпляра включительно.
-- `task.target`: `null` — обычная задача, иначе целое > 0 (количественная). `unit` — свободный текст («задач»).
+- `task.target`: в v2 не используется UI (количественные задачи сняты, T11); миграция v1 → v2 ставит `null`. `unit` — свободный текст, тоже не используется в UI.
+- `goal.icon`: эмодзи перед названием цели, по умолчанию `""`.
+- `task.subtasks`: этапы задачи `[{ id: "st_…", title }]`, порядок — порядок добавления. Главная отметка задачи от них не зависит.
+- `occurrence.subDone`: id выполненных этапов этого экземпляра (у каждого повтора свои отметки).
 - `occurrences`: ключ `${taskId}#${n}`. Запись появляется только если у экземпляра есть состояние. Нет записи — значит `{ due: null, done: false, progress: 0, skipped: false }`. `due` ≠ null — перенос этого экземпляра. `skipped: true` — экземпляр удалён.
 
 Правила целостности:
@@ -134,7 +140,8 @@ tests/
 - `localStorage['goals.state']` — состояние, `localStorage['goals.sync']` — настройки sync (§7). Ключи раздельные: токен никогда не попадает в состояние, экспорт и sync-файл.
 - API: `getState()`, `mutate(fn)` (fn меняет черновик: `structuredClone`, затем `fn(draft)`; потом `updatedAt = now`, сохранение, `dirty = true`, уведомление подписчиков), `replaceState(next, {fromRemote})`, `subscribe(cb)`.
 - При загрузке: `migrate(validate(json))`. Если данных нет — `emptyState()`. Если данные повреждены — сохранить копию в `goals.state.broken`, начать с `emptyState()` и показать toast.
-- `migrate` прогоняет цепочку `v1→v2→…` по `schemaVersion`. Сейчас это заглушка для v1.
+- `migrate` прогоняет цепочку `v1→v2→…` по `schemaVersion`. v1 → v2: `target` задач сбрасывается в `null` (поля `icon`, `subtasks`, `subDone` подставляет `validate`).
+- Пустое состояние (нет целей и задач) при старте: `init()` загружает `data/seed.json` (validate → migrate), сохраняет и ставит `goals.pristine = '1'`. Флаг снимается при первом изменении или замене данными с сервера. Пока флаг стоит, синхронизация заменяет состояние версией с сервера без диалога конфликта. «Сбросить к исходным целям» (Настройки) заменяет только `goals`, `stages`, `incomes`.
 - UI перерисовывает активную вкладку целиком на каждое изменение (данных мало). Раскрытые карточки, выбранный период и фильтр дня хранятся в отдельном объекте `ui` в памяти, не в state.
 
 ## 5. Даты (`dates.js`)

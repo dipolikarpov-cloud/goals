@@ -67,6 +67,7 @@ export function openGoalForm(ui, goalId = null) {
     values: g ?? {},
     fields: [
       { name: 'title', label: 'Название', required: true },
+      { name: 'icon', label: 'Иконка (эмодзи)' },
       { name: 'outcome', label: 'Ожидаемый итог (одна строка)' },
       { name: 'criterion', label: 'Критерий итогового результата' },
       { name: 'min', label: 'Минимум' },

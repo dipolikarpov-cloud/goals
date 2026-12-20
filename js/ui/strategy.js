@@ -8,9 +8,8 @@ export function render(container, state, ui) {
   const goals = goalsSorted(state);
   const list = goals.length
     ? goals.map((g, i) => goalCard(state, g, ui, { first: i === 0, last: i === goals.length - 1 }))
-    : h('p', { class: 'muted' }, 'Целей пока нет');
+    : h('p', { class: 'empty' }, '🌱 Целей пока нет. Добавьте первую — с неё всё начнётся');
   container.replaceChildren(
-    h('h1', {}, 'Стратегия'),
     ...(Array.isArray(list) ? list : [list]), // replaceChildren не принимает массив как узел
     h('div', { class: 'actions-row' },
       h('button', { class: 'primary', onClick: () => openGoalForm(ui) }, 'Добавить цель')),

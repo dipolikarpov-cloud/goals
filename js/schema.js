@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export function emptyState() {
   return {
@@ -44,6 +44,13 @@ function clean(obj, spec, where) {
   return out;
 }
 
+/** Массив строк (id отмеченных подзадач); отсутствие поля — пустой массив. */
+function strings(v, where) {
+  if (v === undefined) return [];
+  if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) throw new Error(`${where}: ожидался массив строк`);
+  return [...v];
+}
+
 function list(arr, where, fn) {
   if (!Array.isArray(arr)) throw new Error(`${where}: ожидался массив`);
   return arr.map((x, i) => fn(x, `${where}[${i}]`));
@@ -55,9 +62,10 @@ const SOURCES = ['salary', 'bonus', 'freelance', 'other'];
 const AREA = { id: ['s'], name: ['s'], archived: ['b', false], order: ['i', 0] };
 const GROUP = { id: ['s'], title: ['s'], order: ['i', 0] };
 const GOAL = {
-  id: ['s'], title: ['s'], outcome: ['s', ''], criterion: ['s', ''], min: ['s', ''], max: ['s', ''],
+  id: ['s'], title: ['s'], icon: ['s', ''], outcome: ['s', ''], criterion: ['s', ''], min: ['s', ''], max: ['s', ''],
   note: ['s', ''], resultNote: ['s', ''], status: [STATUSES, 'active'], order: ['i', 0],
 };
+const SUBTASK = { id: ['s'], title: ['s'] };
 const STAGE = {
   id: ['s'], goalId: ['s'], groupId: ['s?', null], title: ['s'], description: ['s', ''], dueHint: ['s', ''],
   optional: ['b', false], done: ['b', false], doneAt: ['s?', null], order: ['i', 0],
@@ -110,6 +118,7 @@ function cleanTask(t, where) {
   }
   out.monthDay = md;
   if (out.target !== null && out.target <= 0) throw new Error(`${where}: «target» должен быть > 0`);
+  out.subtasks = t.subtasks === undefined ? [] : list(t.subtasks, `${where}.subtasks`, (x, w) => clean(x, SUBTASK, w));
   return out;
 }
 
@@ -123,7 +132,9 @@ export function validate(obj) {
   const settings = clean(s, { appTitle: ['s', 'Цели'], incomeBasis: [['net', 'gross', null], null] }, 'settings');
   if (!isObj(obj.occurrences)) throw new Error('occurrences: ожидался объект');
   const occurrences = {};
-  for (const [k, v] of Object.entries(obj.occurrences)) occurrences[k] = clean(v, OCC, `occurrences.${k}`);
+  for (const [k, v] of Object.entries(obj.occurrences)) {
+    occurrences[k] = { ...clean(v, OCC, `occurrences.${k}`), subDone: strings(v.subDone, `occurrences.${k}.subDone`) };
+  }
   return {
     schemaVersion: obj.schemaVersion,
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : new Date().toISOString(),
@@ -143,8 +154,12 @@ export function validate(obj) {
   };
 }
 
-// Цепочка миграций: MIGRATIONS[n] переводит vN → vN+1. Для v1 пока пусто.
-const MIGRATIONS = {};
+// Цепочка миграций: MIGRATIONS[n] переводит vN → vN+1.
+// v1 → v2: поля icon, subtasks и subDone подставлены validate по умолчанию; количественные задачи
+// больше не ведутся в UI, поэтому target сбрасывается.
+const MIGRATIONS = {
+  1: (o) => ({ ...o, schemaVersion: 2, tasks: o.tasks.map((t) => ({ ...t, target: null })) }),
+};
 
 export function migrate(obj) {
   let cur = obj;

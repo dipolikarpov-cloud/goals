@@ -14,8 +14,8 @@
 | T08 | [Начальные данные в goals-data](tasks/T08-seed.md) | Sonnet | done | [отчёт](reports/T08.md) |
 | T09 | [Синхронизация с GitHub](tasks/T09-sync.md) | Sonnet | done | [отчёт](reports/T09.md) |
 | T10 | Приёмка по SPEC §10, полировка — **исполняет архитектор** (Opus) | Opus | done | [отчёт](reports/T10.md) |
-| T11 | [Переделка по отзыву: seed в приложении, тактика одним экраном, этапы задач](tasks/T11-rework.md) | Haiku | todo | |
-| T12 | [Редизайн](tasks/T12-design.md) | Sonnet | todo | |
+| T11 | [Переделка по отзыву: seed в приложении, тактика одним экраном, этапы задач](tasks/T11-rework.md) | Haiku | done | [отчёт](reports/T11.md) |
+| T12 | [Редизайн](tasks/T12-design.md) | Sonnet | done | [отчёт](reports/T12.md) |
 
 ## Журнал решений архитектора
 - 2026-12-20: стек — vanilla JS без сборки, GitHub Pages, PWA. Данные: localStorage + sync с приватным `goals-data` через GitHub Contents API. Личные данные только в `goals-data`.

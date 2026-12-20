@@ -20,8 +20,51 @@ export function h(tag, attrs, ...children) {
   return el;
 }
 
+const NS = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  target: ['M12 3a9 9 0 1 0 9 9', 'M12 8a4 4 0 1 0 4 4', 'M12 12l7-7', 'M17 3v4h4'],
+  calendar: ['M4 6h16v14H4z', 'M4 10h16', 'M8 3v4', 'M16 3v4'],
+  gear: ['M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.3 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z'],
+};
+/** Inline SVG-иконка из набора ICONS (создаётся через createElementNS, без innerHTML). */
+export function svgIcon(name) {
+  const svg = document.createElementNS(NS, 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '24', height: '24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  for (const d of ICONS[name]) {
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+  }
+  return svg;
+}
+
+/** Кольцо прогресса с числом «done/total» внутри. */
+export function ring(done, total, size = 44) {
+  const r = (size - 6) / 2;
+  const c = 2 * Math.PI * r;
+  const frac = total ? Math.min(1, done / total) : 0;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+  svg.setAttribute('class', 'ring-svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const circle = (cls, extra = {}) => {
+    const el = document.createElementNS(NS, 'circle');
+    el.setAttribute('class', cls);
+    el.setAttribute('cx', size / 2); el.setAttribute('cy', size / 2); el.setAttribute('r', r);
+    for (const [k, v] of Object.entries(extra)) el.setAttribute(k, v);
+    return el;
+  };
+  svg.append(circle('ring-bg'), circle('ring-fg', {
+    'stroke-dasharray': `${(c * frac).toFixed(2)} ${c.toFixed(2)}`,
+    transform: `rotate(-90 ${size / 2} ${size / 2})`,
+  }));
+  return h('span', { class: 'ring', role: 'img', 'aria-label': `${done} из ${total}` }, svg,
+    h('span', { class: 'ring-num' }, `${done}/${total}`));
+}
+
 export function openDialog(contentEl, { title } = {}) {
-  const dlg = h('dialog', {}, title ? h('h2', {}, title) : null, contentEl);
+  const dlg = h('dialog', {}, h('div', { class: 'grab', 'aria-hidden': 'true' }), title ? h('h2', {}, title) : null, contentEl);
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   const close = () => { if (dlg.open) dlg.close(); };
   dlg.addEventListener('close', () => dlg.remove());
   document.body.appendChild(dlg);

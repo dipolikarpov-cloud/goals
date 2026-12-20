@@ -1,9 +1,10 @@
-// Форма задачи, карточка задачи и общие действия над экземплярами (T05).
+// Форма задачи, карточка задачи и общие действия над экземплярами (T05, T11).
 import { h, openDialog, confirmDialog, getToday } from './dom.js';
+import { openForm } from './goalForm.js';
 import { formatShort, relativeLabel } from '../dates.js';
-import { stagesOf } from '../selectors.js';
+import { uid } from '../ids.js';
 import {
-  parseKey, occurrence, repeatLabel, createTask, updateTaskFields, setDone, setProgress,
+  parseKey, occurrence, repeatLabel, createTask, updateTaskFields, setDone, setSubDone,
   moveOne, moveFuture, deleteFuture, deleteSeries, deleteOne,
 } from '../recurrence.js';
 
@@ -21,45 +22,9 @@ export function scopeDialog(text, options) {
   });
 }
 
-/** Ввод целого числа ≥ 0. Отмена → null. */
-export function askNumber(text, def = 0) {
-  return new Promise((resolve) => {
-    let result = null;
-    const input = h('input', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: String(def), 'aria-label': text });
-    const body = h('form', {
-      onSubmit: (e) => {
-        e.preventDefault();
-        const v = Number(input.value);
-        if (input.value === '' || !Number.isFinite(v) || v < 0) { input.focus(); return; }
-        result = Math.floor(v);
-        handle.close();
-      },
-    }, h('p', {}, text), input,
-    h('div', { class: 'actions' },
-      h('button', { type: 'button', onClick: () => handle.close() }, 'Отмена'),
-      h('button', { type: 'submit', class: 'primary' }, 'Сохранить')));
-    const handle = openDialog(body);
-    body.closest('dialog').addEventListener('close', () => resolve(result));
-    input.select();
-  });
-}
-
-/** Отметка/снятие отметки. У количественной выполненной — вопрос «Сколько сделано?». */
-export async function toggleDone(ui, key, wantDone) {
-  const state = ui.store.getState();
-  const task = state.tasks.find((t) => t.id === parseKey(key).taskId);
-  if (!task) return;
-  if (!wantDone && task.target != null && occurrence(state, task, parseKey(key).n).done) {
-    const v = await askNumber('Сколько сделано?', Math.max(0, task.target - 1));
-    if (v === null) { ui.rerender(); return; }
-    ui.store.mutate((d) => setProgress(d, key, v));
-    return;
-  }
+/** Отметка/снятие отметки задачи. Этапы на неё не влияют. */
+export function toggleDone(ui, key, wantDone) {
   ui.store.mutate((d) => setDone(d, key, wantDone));
-}
-
-export async function setCount(ui, key, v) {
-  ui.store.mutate((d) => setProgress(d, key, v));
 }
 
 /** Удаление экземпляра/серии с нужными вопросами. Возвращает true, если удалено. */
@@ -85,7 +50,7 @@ export async function deleteTaskFlow(ui, key) {
 
 const field = (label, value) => (value ? h('p', {}, h('span', { class: 'muted' }, label + ': '), value) : null);
 
-/** Карточка задачи (просмотр). */
+/** Карточка задачи: чек-лист этапов у экземпляра, комментарий, действия. */
 export function openTaskCard(ui, key) {
   const state = ui.store.getState();
   const { taskId, n } = parseKey(key);
@@ -94,20 +59,34 @@ export function openTaskCard(ui, key) {
   const o = occurrence(state, task, n);
   const today = getToday();
   const area = state.areas.find((a) => a.id === task.areaId);
-  const goal = state.goals.find((g) => g.id === task.goalId);
-  const stage = state.stages.find((s) => s.id === task.stageId);
   const overdue = !o.done && o.due < today;
   let handle;
   const act = (fn) => () => { handle.close(); fn(); };
+  // отметка этапа сразу сохраняется; карточку переоткрываем, чтобы показать свежее состояние
+  const subBox = (st) => h('label', { class: 'sub' },
+    h('input', {
+      type: 'checkbox', checked: o.subDone.includes(st.id), 'data-fk': 'sub:' + key + ':' + st.id,
+      onChange: (e) => {
+        ui.store.mutate((d) => setSubDone(d, key, st.id, e.target.checked));
+        handle.close();
+        openTaskCard(ui, key);
+      },
+    }),
+    h('span', {}, ' ' + st.title));
+  const allSubs = task.subtasks.length > 0 && task.subtasks.every((st) => o.subDone.includes(st.id));
+  const hint = allSubs && !o.done
+    ? h('div', { class: 'hint' },
+      h('p', {}, 'Все этапы готовы — отметить задачу выполненной?'),
+      h('button', { class: 'primary', onClick: act(() => toggleDone(ui, key, true)) }, 'Отметить выполненной'))
+    : null;
   const body = h('div', {},
     h('p', { class: 'pre' }, task.title),
     h('p', {}, formatShort(o.due), ' · ', h('span', { class: overdue ? 'danger' : o.done ? 'ok' : null }, relativeLabel(o.due, today, o.done))),
-    task.target != null ? h('p', {}, `${o.progress} из ${task.target} ${task.unit}`.trim()) : null,
-    task.repeat !== 'none' ? h('p', {}, '🔁 ' + repeatLabel(task)) : null,
     field('Область', area?.name),
-    field('Цель', goal?.title),
-    field('Этап', stage?.title),
-    task.note ? h('p', { class: 'pre' }, h('span', { class: 'muted' }, 'Заметка: '), task.note) : null,
+    task.repeat !== 'none' ? h('p', {}, '🔁 ' + repeatLabel(task)) : null,
+    task.subtasks.length ? h('div', { class: 'subs' }, h('p', { class: 'muted' }, 'Этапы'), task.subtasks.map(subBox)) : null,
+    hint,
+    task.note ? h('p', { class: 'pre' }, h('span', { class: 'muted' }, 'Комментарий: '), task.note) : null,
     h('div', { class: 'actions' },
       h('button', { class: 'danger', onClick: async () => { if (await deleteTaskFlow(ui, key)) handle.close(); } }, 'Удалить'),
       h('button', { onClick: act(() => openTaskForm(ui, { key })) }, 'Изменить'),
@@ -117,9 +96,12 @@ export function openTaskCard(ui, key) {
 }
 
 const REPEATS = [['none', 'Не повторять'], ['weekly', 'Каждую неделю'], ['biweekly', 'Раз в две недели'], ['monthly', 'Каждый месяц']];
+const NEW_AREA = '__new__';
 
-/** Создание (по умолчанию) или редактирование экземпляра (key). goalId — предвыбранная цель. */
-export function openTaskForm(ui, { goalId = null, key = null } = {}) {
+/**
+ * Создание (по умолчанию, дедлайн — date или сегодня) или редактирование экземпляра (key).
+ */
+export function openTaskForm(ui, { key = null, date = null } = {}) {
   const state = ui.store.getState();
   const task = key ? state.tasks.find((t) => t.id === parseKey(key).taskId) : null;
   if (key && !task) return;
@@ -130,17 +112,30 @@ export function openTaskForm(ui, { goalId = null, key = null } = {}) {
   const opts = (list, cur) => list.map(([v, l]) => h('option', { value: v, selected: v === cur }, l));
   const areaList = state.areas.filter((a) => !a.archived || a.id === task?.areaId).sort((a, b) => a.order - b.order);
   const title = h('input', { type: 'text', name: 'title', value: task?.title ?? '', required: true });
-  const due = h('input', { type: 'date', name: 'due', value: occ?.due ?? today, required: true });
-  const area = h('select', { name: 'area' }, opts([['', 'Без области'], ...areaList.map((a) => [a.id, a.name])], task?.areaId ?? ''));
-  const goal = h('select', { name: 'goal' }, opts([['', 'Без цели'], ...state.goals.map((g) => [g.id, g.title])], task?.goalId ?? goalId ?? ''));
-  const stage = h('select', { name: 'stage' });
-  const fillStages = (cur) => {
-    const list = goal.value ? stagesOf(state, goal.value) : [];
-    stage.replaceChildren(...opts([['', 'Без этапа'], ...list.map((s) => [s.id, s.title])], cur));
-    stage.disabled = !goal.value;
-  };
-  fillStages(task?.stageId ?? '');
-  goal.addEventListener('change', () => fillStages(''));
+  const due = h('input', { type: 'date', name: 'due', value: occ?.due ?? date ?? today, required: true });
+  const area = h('select', { name: 'area' },
+    opts([['', 'Без области'], ...areaList.map((a) => [a.id, a.name]), [NEW_AREA, '＋ Новая область…']], task?.areaId ?? ''));
+  // «＋ Новая область…» спрашивает имя, создаёт область и выбирает её; до ответа выбор возвращается назад
+  let prevArea = area.value;
+  area.addEventListener('change', () => {
+    if (area.value !== NEW_AREA) { prevArea = area.value; return; }
+    area.value = prevArea;
+    openForm({
+      title: 'Новая область',
+      fields: [{ name: 'name', label: 'Название', required: true }],
+      onSave: ({ name }) => {
+        const id = uid('a');
+        ui.store.mutate((d) => {
+          const order = d.areas.filter((a) => !a.archived).reduce((m, a) => Math.max(m, a.order + 1), 0);
+          d.areas.push({ id, name, archived: false, order });
+        });
+        area.insertBefore(h('option', { value: id }, name), area.querySelector(`option[value="${NEW_AREA}"]`));
+        area.value = id;
+        prevArea = id;
+      },
+    });
+  });
+
   const repeat = h('select', { name: 'repeat' }, opts(REPEATS, task?.repeat ?? 'none'));
   const monthMode = h('select', { name: 'monthMode' },
     opts([['same', 'Того же числа'], ['last', 'В последний день месяца']], task?.monthDay === 'last' ? 'last' : 'same'));
@@ -148,8 +143,25 @@ export function openTaskForm(ui, { goalId = null, key = null } = {}) {
   const syncMonth = () => { monthLabel.hidden = repeat.value !== 'monthly'; };
   repeat.addEventListener('change', syncMonth);
   syncMonth();
-  const target = h('input', { type: 'number', inputmode: 'numeric', min: '1', step: '1', name: 'target', value: task?.target != null ? String(task.target) : '' });
-  const unit = h('input', { type: 'text', name: 'unit', value: task?.unit ?? '', placeholder: 'например, задач' });
+
+  // этапы задачи: строки с полем и кнопкой ✕; порядок — порядок добавления
+  const subRows = (task?.subtasks ?? []).map((s) => ({ id: s.id, title: s.title }));
+  const subsEl = h('div', { class: 'subs-edit' });
+  const paintSubs = () => {
+    subsEl.replaceChildren(...subRows.map((r, i) => h('div', { class: 'row' },
+      h('input', { type: 'text', value: r.title, 'aria-label': 'Этап задачи', onInput: (e) => { r.title = e.target.value; } }),
+      h('button', { type: 'button', 'aria-label': 'Убрать этап', onClick: () => { subRows.splice(i, 1); paintSubs(); } }, '✕'))));
+  };
+  paintSubs();
+  const addSub = h('button', {
+    type: 'button',
+    onClick: () => {
+      subRows.push({ id: uid('st'), title: '' });
+      paintSubs();
+      [...subsEl.querySelectorAll('input')].at(-1)?.focus();
+    },
+  }, '＋ Добавить этап');
+
   const note = h('textarea', { name: 'note', value: task?.note ?? '' });
   const err = h('p', { class: 'danger', role: 'alert' });
   let handle;
@@ -159,12 +171,9 @@ export function openTaskForm(ui, { goalId = null, key = null } = {}) {
     const t = title.value.trim();
     if (!t) { err.textContent = 'Заполните поле «Название»'; title.focus(); return; }
     if (!/^\d{4}-\d\d-\d\d$/.test(due.value)) { err.textContent = 'Укажите дедлайн'; due.focus(); return; }
-    const tgtRaw = target.value.trim();
-    const tgt = tgtRaw === '' ? null : Number(tgtRaw);
-    if (tgt !== null && !(Number.isInteger(tgt) && tgt > 0)) { err.textContent = 'Количество — целое число больше нуля'; target.focus(); return; }
     const fields = {
-      title: t, areaId: area.value || null, goalId: goal.value || null, stageId: stage.value || null,
-      note: note.value.trim(), target: tgt, unit: unit.value.trim(),
+      title: t, areaId: area.value || null, note: note.value.trim(),
+      subtasks: subRows.map((r) => ({ id: r.id, title: r.title.trim() })).filter((r) => r.title),
     };
     if (!task) {
       ui.store.mutate((d) => {
@@ -201,14 +210,10 @@ export function openTaskForm(ui, { goalId = null, key = null } = {}) {
     h('label', {}, 'Название *', title),
     h('label', {}, task && task.repeat !== 'none' ? 'Дедлайн этого повтора *' : 'Дедлайн *', due),
     h('label', {}, 'Область', area),
-    h('label', {}, 'Цель', goal),
-    h('label', {}, 'Этап цели', stage),
     h('label', {}, 'Повтор', repeat),
     monthLabel,
-    h('div', { class: 'row top' },
-      h('label', { class: 'grow' }, 'Плановое количество', target),
-      h('label', { class: 'grow' }, 'Единица', unit)),
-    h('label', {}, 'Заметка', note),
+    h('div', { class: 'field' }, h('span', {}, 'Этапы задачи'), subsEl, addSub),
+    h('label', {}, 'Комментарий', note),
     err,
     h('div', { class: 'actions' },
       h('button', { type: 'button', onClick: () => handle.close() }, 'Отмена'),

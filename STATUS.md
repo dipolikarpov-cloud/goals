@@ -11,7 +11,7 @@
 | T05 | [Тактика: список, форма, просрочка](tasks/T05-tactics.md) | Sonnet | done | [отчёт](reports/T05.md) |
 | T06 | [Календарь месяца, области, связь с целями](tasks/T06-calendar-areas.md) | Haiku | done | [отчёт](reports/T06.md) |
 | T07 | [PWA, иконки, экспорт/импорт](tasks/T07-pwa-backup.md) | Haiku | done | [отчёт](reports/T07.md) |
-| T08 | [Начальные данные в goals-data](tasks/T08-seed.md) | Sonnet | todo | |
+| T08 | [Начальные данные в goals-data](tasks/T08-seed.md) | Sonnet | done | [отчёт](reports/T08.md) |
 | T09 | [Синхронизация с GitHub](tasks/T09-sync.md) | Sonnet | todo | |
 | T10 | Приёмка по SPEC §10, полировка — **исполняет архитектор** (Opus) | Opus | todo | |
 

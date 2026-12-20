@@ -121,3 +121,7 @@ dialog .actions{flex-wrap:wrap}
 .archived{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
 .archived h3{margin:0 0 4px}
 .version{text-align:center;font-size:13px;margin-top:8px}
+#header .sync-ok{color:var(--ok,#1A7F37)}
+#header .sync-error{color:#D93025}
+#header .sync-dirty{color:#6B7280}
+.card label{display:block;margin:6px 0}

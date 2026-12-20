@@ -1,5 +1,5 @@
 // Service worker «Цели». При каждом релизе поднимать VERSION (совпадает с APP_VERSION в js/main.js).
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const CACHE = 'goals-' + VERSION;
 
 // Оболочка приложения: всё, что нужно для офлайн-запуска. Пути относительно sw.js.
@@ -16,6 +16,8 @@ const ASSETS = [
   './js/recurrence.js',
   './js/selectors.js',
   './js/io/backup.js',
+  './js/sync/github.js',
+  './js/sync/controller.js',
   './js/ui/dom.js',
   './js/ui/strategy.js',
   './js/ui/goalCard.js',

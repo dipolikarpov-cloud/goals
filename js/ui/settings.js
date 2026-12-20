@@ -83,6 +83,39 @@ async function importBackup(ui) {
   toast('Данные импортированы');
 }
 
+function syncBlock(ui) {
+  const sync = ui.sync;
+  const cfg = sync.getConfig();
+  const msg = h('p', { class: 'muted' });
+  const f = {};
+  const field = (name, label, type = 'text') => {
+    f[name] = h('input', { type, value: name === 'token' ? '' : cfg[name], autocomplete: 'off', placeholder: name === 'token' ? (sync.hasToken() ? 'Токен сохранён' : '') : null });
+    return h('label', {}, label, f[name]);
+  };
+  const patch = () => {
+    const p = { owner: f.owner.value.trim(), repo: f.repo.value.trim(), branch: f.branch.value.trim(), path: f.path.value.trim() };
+    if (f.token.value.trim()) p.token = f.token.value.trim();
+    return p;
+  };
+  const check = async () => {
+    msg.textContent = 'Проверяю…';
+    try {
+      const r = await sync.check(patch());
+      msg.textContent = r.exists ? `Файл найден, изменён ${r.updatedAt}` : 'Файла нет, будет создан';
+    } catch (e) { msg.textContent = e.message; }
+  };
+  return h('section', { class: 'card' },
+    h('h2', {}, 'Синхронизация'),
+    h('p', { class: 'muted' }, 'GitHub → Settings → Developer settings → Fine-grained tokens → Only select repositories: goals-data → Contents: Read and write.'),
+    field('owner', 'Владелец'), field('repo', 'Репозиторий'), field('branch', 'Ветка'), field('path', 'Путь к файлу'),
+    field('token', 'Токен', 'password'),
+    h('div', { class: 'actions-row' },
+      h('button', { onClick: check }, 'Проверить подключение'),
+      h('button', { class: 'primary', onClick: () => { sync.configure(patch()); f.token.value = ''; msg.textContent = 'Сохранено'; sync.syncNow(); } }, 'Сохранить'),
+      h('button', { onClick: () => { sync.forgetToken(); msg.textContent = 'Токен удалён'; } }, 'Забыть токен')),
+    msg);
+}
+
 function backupBlock(state, ui) {
   return h('section', { class: 'card' },
     h('h2', {}, 'Резервная копия'),
@@ -102,6 +135,7 @@ export function render(container, state, ui) {
           onChange: (e) => ui.store.mutate((d) => { d.settings.incomeBasis = e.target.value || null; }),
         }, BASIS_OPTIONS.map(([v, l]) => h('option', { value: v, selected: v === current }, l))))),
     areasBlock(state, ui),
+    syncBlock(ui),
     backupBlock(state, ui),
     h('p', { class: 'muted version' }, `Версия ${ui.version}`));
 }

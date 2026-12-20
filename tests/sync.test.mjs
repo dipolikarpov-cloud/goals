@@ -11,6 +11,7 @@ function fakeServer() {
   const srv = { file: null, sha: 0, calls: [], fail: null };
   srv.fetch = async (url, init = {}) => {
     srv.calls.push(init.method || 'GET');
+    if (srv.hook) srv.hook(init);
     const res = (status, body) => ({ status, ok: status < 300, json: async () => body });
     if (srv.fail) return res(srv.fail, {});
     if (!init.method) return srv.file === null ? res(404, {}) : res(200, { content: toBase64(srv.file), sha: 's' + srv.sha });
@@ -80,4 +81,32 @@ test('сеть пропала: статус error, dirty сохраняется'
   a.store.mutate((d) => { d.settings.appTitle = 'Z'; }); await wait();
   assert.equal(a.sync.getStatus().status, 'error');
   assert.equal(JSON.parse(a.storage.getItem('goals.sync')).dirty, true);
+});
+
+test('первая синхронизация с непустыми локальными данными спрашивает, а не затирает', async () => {
+  const srv = fakeServer();
+  const a = setup(srv); addGoal(a.store, 'Сервер'); await a.sync.syncNow();
+  // устройство B: данные введены до токена → sync не настроен
+  const storage = mem(); const store = createStore(storage);
+  addGoal(store, 'Локальная');
+  storage.setItem('goals.sync', JSON.stringify({ token: SECRET }));
+  let asked = false;
+  const sync = createSync({ store, storage, fetchFn: srv.fetch, onConflict: async () => { asked = true; return 'local'; }, debounceMs: 0 });
+  await sync.syncNow();
+  assert.equal(asked, true);
+  assert.equal(store.getState().goals[0].title, 'Локальная');
+  assert.equal(JSON.parse(srv.file).goals[0].title, 'Локальная');
+});
+
+test('изменение во время push не теряется', async () => {
+  const srv = fakeServer();
+  const a = setup(srv, 'local', 5);
+  await a.sync.syncNow();
+  srv.hook = (init) => {
+    if (init.method === 'PUT' && !srv.mutated) { srv.mutated = true; a.store.mutate((d) => { d.settings.appTitle = 'Во время push'; }); }
+  };
+  a.store.mutate((d) => { d.settings.appTitle = 'Первое'; });
+  await wait(); await wait(); await wait();
+  assert.equal(JSON.parse(srv.file).settings.appTitle, 'Во время push');
+  assert.equal(a.sync.getStatus().status, 'ok');
 });

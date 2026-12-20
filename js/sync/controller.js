@@ -27,9 +27,12 @@ export function createSync({ store, storage, fetchFn = (...a) => fetch(...a), on
   }
 
   async function push(sha = cfg.lastSha) {
-    const newSha = await putRemote(cfg, store.getState(), sha, fetchFn);
-    store.markClean();
-    cfg = { ...cfg, lastSha: newSha, dirty: false, lastSyncAt: new Date().toISOString() };
+    const snapshot = store.getState();
+    const newSha = await putRemote(cfg, snapshot, sha, fetchFn);
+    // Если во время запроса были изменения — они ещё не на сервере: dirty остаётся, таймер push уже взведён.
+    const changedMeanwhile = store.getState() !== snapshot;
+    if (!changedMeanwhile) store.markClean();
+    cfg = { ...cfg, lastSha: newSha, dirty: changedMeanwhile, lastSyncAt: new Date().toISOString() };
     persist();
   }
 
@@ -47,12 +50,14 @@ export function createSync({ store, storage, fetchFn = (...a) => fetch(...a), on
       if (!remote) {
         if (cfg.dirty || !isEmpty(store.getState())) await push(null);
       } else if (remote.sha !== cfg.lastSha) {
-        if (!cfg.dirty || isEmpty(store.getState())) await applyRemote(remote);
+        // Первая синхронизация (lastSha нет) с непустыми локальными данными — спросить, а не затирать молча.
+        const firstSync = !cfg.lastSha;
+        if (isEmpty(store.getState()) || (!cfg.dirty && !firstSync)) await applyRemote(remote);
         else await resolve(remote);
       } else if (cfg.dirty) {
         await push();
       }
-      set('ok');
+      set(cfg.dirty ? 'dirty' : 'ok');
     } catch (e) {
       if (e.kind === 'conflict') {
         try {

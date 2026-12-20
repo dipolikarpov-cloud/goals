@@ -6,7 +6,7 @@ import * as tactics from './ui/tactics.js';
 import * as settings from './ui/settings.js';
 
 // Должна совпадать с VERSION в sw.js при каждом релизе.
-export const APP_VERSION = '0.8.0';
+export const APP_VERSION = '0.9.0';
 
 const TAB_KEY = 'goals.ui.tab';
 const VIEWS = { strategy, tactics, settings };
@@ -66,7 +66,7 @@ function renderHeader() {
   document.getElementById('header').replaceChildren(
     h('span', { class: 'title' }, state.settings.appTitle),
     h('nav', { class: 'tabs' }, tabBtn('strategy', 'Стратегия'), tabBtn('tactics', 'Тактика')),
-    syncIndicator(),
+    ...[syncIndicator()].filter(Boolean),
     h('button', {
       class: 'icon' + (tab === 'settings' ? ' active' : ''), 'aria-label': 'Настройки',
       onClick: () => setTab('settings'),

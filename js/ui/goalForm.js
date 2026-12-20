@@ -7,8 +7,9 @@ const nextOrder = (items) => items.reduce((m, x) => Math.max(m, x.order + 1), 0)
  * Универсальная форма в <dialog>.
  * fields: [{ name, label, type: 'text'|'textarea'|'select'|'checkbox', required, value, options: [[val, label]] }]
  * onSave(data) получает строки (checkbox — boolean).
+ * validate(data) → текст ошибки или null. actions: [{ label, onClick, danger }] — доп. кнопки (закрывают форму).
  */
-export function openForm({ title, fields, values = {}, onSave }) {
+export function openForm({ title, fields, values = {}, onSave, validate, actions = [] }) {
   const inputs = fields.map((f) => {
     const v = values[f.name] ?? f.value ?? '';
     let input;
@@ -36,6 +37,11 @@ export function openForm({ title, fields, values = {}, onSave }) {
         bad[1].focus();
         return;
       }
+      const problem = validate?.(data);
+      if (problem) {
+        err.textContent = problem;
+        return;
+      }
       onSave(data);
       handle.close();
     },
@@ -43,6 +49,10 @@ export function openForm({ title, fields, values = {}, onSave }) {
   inputs.map(([f, input]) => h('label', {}, f.label, input)),
   err,
   h('div', { class: 'actions' },
+    actions.map((a) => h('button', {
+      type: 'button', class: a.danger ? 'danger' : null,
+      onClick: () => { handle.close(); a.onClick(); },
+    }, a.label)),
     h('button', { type: 'button', onClick: () => handle.close() }, 'Отмена'),
     h('button', { type: 'submit', class: 'primary' }, 'Сохранить')));
 

@@ -1,6 +1,8 @@
-import { h, confirmDialog, keepFocus, plural, toast } from './dom.js';
+import { h, confirmDialog, keepFocus, menu, plural, toast } from './dom.js';
 import { goalProgress, stagesOf, moveItem } from '../selectors.js';
 import { openGoalForm, openStageForm, openGroupForm } from './goalForm.js';
+import { metricsBlock, addMetrics } from './metrics.js';
+import { incomeBlock, addIncome } from './income.js';
 
 export const STATUS_LABELS = {
   active: 'В работе', done: 'Выполнена', partial: 'Частично выполнена', postponed: 'Отложена',
@@ -11,14 +13,6 @@ const byId = (list, id) => list.find((x) => x.id === id);
 
 const field = (label, value, pre = false) =>
   value ? h('p', { class: pre ? 'pre' : null }, h('span', { class: 'muted' }, label + ': '), value) : null;
-
-/** Меню «⋯» на <details>: работает с клавиатуры без JS-логики. items: [подпись, действие, опасное?] */
-function menu(key, items) {
-  return h('details', { class: 'menu' },
-    h('summary', { 'aria-label': 'Действия', 'data-fk': 'menu:' + key }, '⋯'),
-    h('div', { class: 'items' }, items.map(([label, fn, danger]) =>
-      h('button', { class: danger ? 'danger' : null, 'data-fk': key + ':' + label, onClick: fn }, label))));
-}
 
 /** Пункты «Выше» / «Ниже» для элемента среди соседей, которых возвращает pick(draft). */
 function arrows(ui, pick, id) {
@@ -112,10 +106,14 @@ function goalBody(state, goal, ui, pos) {
     ungrouped.length ? h('div', { class: 'group' }, ungrouped.map((s) => stageRow(s, goal, ui))) : null,
     groupEls,
     stages.length === 0 ? h('p', { class: 'muted' }, 'Этапов пока нет') : null,
+    goal.metrics ? metricsBlock(goal, ui) : null,
+    goal.income ? incomeBlock(state, goal, ui) : null,
     field('Заметка', goal.note, true),
     field('Итог года', goal.resultNote, true),
     h('label', {}, 'Статус цели', statusSelect),
     h('div', { class: 'actions-row' },
+      goal.metrics ? null : h('button', { onClick: () => addMetrics(ui, goal.id) }, '+ Таблица показателей'),
+      goal.income ? null : h('button', { onClick: () => addIncome(ui, goal.id) }, '+ Учёт денег'),
       h('button', { onClick: () => openStageForm(ui, goal.id, null) }, 'Добавить этап'),
       h('button', { onClick: () => openGroupForm(ui, goal.id, null) }, 'Добавить группу'),
       h('button', { onClick: () => toast('Будет в T06') }, 'Добавить задачу'),

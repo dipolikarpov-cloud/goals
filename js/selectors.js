@@ -34,3 +34,32 @@ export function moveItem(items, id, dir) {
   [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
   sorted.forEach((x, k) => { x.order = k; });
 }
+
+/**
+ * Итоги учёта денег по ориентирам цели. today — 'YYYY-MM-DD' (по Москве).
+ * Учитываются поступления цели за goal.income.year с источником из target.sources.
+ * perMonth = остаток / оставшиеся месяцы года включая текущий; null, если год уже прошёл.
+ */
+export function incomeSummary(state, goalId, today) {
+  const goal = state.goals.find((g) => g.id === goalId);
+  if (!goal?.income) return [];
+  const { year, targets } = goal.income;
+  const incomes = state.incomes.filter((i) => i.goalId === goalId && i.date.startsWith(`${year}-`));
+  const curYear = Number(today.slice(0, 4));
+  const curMonth = Number(today.slice(5, 7));
+  const monthsLeft = curYear > year ? 0 : curYear < year ? 12 : 12 - curMonth + 1;
+  return targets.map((t) => {
+    const fact = incomes
+      .filter((i) => t.sources.includes(i.source))
+      .reduce((sum, i) => sum + i.amount, 0);
+    const left = Math.max(0, t.amount - fact);
+    return {
+      id: t.id,
+      fact,
+      amount: t.amount,
+      left,
+      percent: t.amount ? Math.round((fact / t.amount) * 100) : 0,
+      perMonth: monthsLeft === 0 ? null : left / monthsLeft,
+    };
+  });
+}

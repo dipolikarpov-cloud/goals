@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | T01 | [Каркас, store, даты](tasks/T01-core.md) | Sonnet | done | [отчёт](reports/T01.md) |
 | T02 | [Стратегия: цели, группы, этапы](tasks/T02-strategy.md) | Haiku | done | [отчёт](reports/T02.md) |
-| T03 | [Модули: таблица показателей и деньги](tasks/T03-modules.md) | Haiku | todo | |
+| T03 | [Модули: таблица показателей и деньги](tasks/T03-modules.md) | Haiku | done | [отчёт](reports/T03.md) |
 | T04 | [Движок повторов и мутации задач](tasks/T04-recurrence.md) | Sonnet | todo | |
 | T05 | [Тактика: список, форма, просрочка](tasks/T05-tactics.md) | Sonnet | todo | |
 | T06 | [Календарь месяца, области, связь с целями](tasks/T06-calendar-areas.md) | Haiku | todo | |

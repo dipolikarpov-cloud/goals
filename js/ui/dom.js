@@ -48,6 +48,18 @@ export function keepFocus(fn) {
   [...document.querySelectorAll('[data-fk]')].find((e) => e.dataset.fk === key)?.focus();
 }
 
+/** Меню «⋯» на <details>: работает с клавиатуры без JS-логики. items: [подпись, действие, опасное?] */
+export function menu(key, items) {
+  return h('details', { class: 'menu' },
+    h('summary', { 'aria-label': 'Действия', 'data-fk': 'menu:' + key }, '⋯'),
+    h('div', { class: 'items' }, items.map(([label, fn, danger]) =>
+      h('button', { class: danger ? 'danger' : null, 'data-fk': key + ':' + label, onClick: fn }, label))));
+}
+
+const moneyFmt = new Intl.NumberFormat('ru-RU');
+/** 1234567 → «1 234 567 ₽» */
+export function formatMoney(n) { return `${moneyFmt.format(Math.round(n))} ₽`; }
+
 /** Русская форма слова: plural(2, 'этап', 'этапа', 'этапов') → 'этапа'. */
 export function plural(n, one, few, many) {
   const m10 = n % 10;

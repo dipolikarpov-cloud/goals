@@ -54,4 +54,18 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .menu .items{position:absolute;right:0;top:100%;z-index:4;min-width:180px;display:flex;flex-direction:column;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
 .menu .items button{width:100%;text-align:left;justify-content:flex-start}
 .actions-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.module{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
+.module .group-head h3,.sub{margin:0}
+.sub{margin-top:12px;font-size:15px}
+.table-wrap{overflow-x:auto;margin-top:8px;-webkit-overflow-scrolling:touch}
+table.metrics{border-collapse:collapse;min-width:100%}
+table.metrics th,table.metrics td{border-top:1px solid var(--line);padding:0;vertical-align:top;text-align:left;background:var(--card)}
+table.metrics th.sticky{position:sticky;left:0;z-index:1;min-width:112px;max-width:40vw;padding:0 4px}
+table.metrics td{min-width:104px}
+.cell-btn{display:block;width:100%;min-height:44px;padding:6px;border:0;border-radius:0;background:none;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.cell-btn.cell span{display:block;font-size:15px}
+.target{padding:8px 0;border-top:1px solid var(--line)}
+.target p{margin:4px 0}
+.row-btn{display:block;width:100%;min-height:44px;margin-bottom:4px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.row-btn span{display:block}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));background:#1F2328;color:#fff;padding:10px 16px;border-radius:10px;z-index:20;max-width:90vw}

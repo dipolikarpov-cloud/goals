@@ -11,7 +11,7 @@ export function render(container, state, ui) {
     : h('p', { class: 'muted' }, 'Целей пока нет');
   container.replaceChildren(
     h('h1', {}, 'Стратегия'),
-    list,
+    ...(Array.isArray(list) ? list : [list]), // replaceChildren не принимает массив как узел
     h('div', { class: 'actions-row' },
       h('button', { class: 'primary', onClick: () => openGoalForm(ui) }, 'Добавить цель')),
   );

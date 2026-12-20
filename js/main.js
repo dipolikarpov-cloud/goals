@@ -8,7 +8,7 @@ const TAB_KEY = 'goals.ui.tab';
 const VIEWS = { strategy, tactics, settings };
 const store = createStore(localStorage);
 // эфемерное состояние интерфейса (не в state); store и rerender нужны видам для действий
-const ui = { store, rerender: () => renderAll() };
+const ui = { store, rerender: () => renderAll(), goToTactics: () => setTab('tactics') };
 
 let tab = localStorage.getItem(TAB_KEY);
 if (!(tab in VIEWS)) tab = 'strategy';

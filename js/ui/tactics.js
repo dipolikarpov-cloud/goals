@@ -2,6 +2,7 @@ import { h, getToday } from './dom.js';
 import { addDays, addMonthsClamped, startOfWeek, lastDayOfMonth, formatShort, formatMonth, relativeLabel } from '../dates.js';
 import { listOccurrences, listOverdue, occurrence, repeatLabel } from '../recurrence.js';
 import { openTaskForm, openTaskCard, toggleDone, setCount, askNumber } from './taskForm.js';
+import { calendarGrid, dayLabel } from './calendar.js';
 
 const MON_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -62,12 +63,13 @@ export function render(container, state, ui) {
 
   const step = (dir) => {
     t.anchor = t.mode === 'month' ? addMonthsClamped(t.anchor, dir) : addDays(t.anchor, 7 * dir);
+    t.day = null;
     ui.rerender();
   };
   const label = t.mode === 'month' ? formatMonth(...parts(t.anchor).slice(0, 2)) : rangeLabel(from, to, today);
   const seg = (mode, text) => h('button', {
     class: 'seg' + (t.mode === mode ? ' active' : ''), 'aria-pressed': t.mode === mode,
-    onClick: () => { t.mode = mode; ui.rerender(); },
+    onClick: () => { t.mode = mode; t.day = null; ui.rerender(); },
   }, text);
   const panel = h('div', { class: 'tpanel' },
     h('div', { class: 'segs' }, seg('week', 'Неделя'), seg('month', 'Месяц')),
@@ -75,16 +77,22 @@ export function render(container, state, ui) {
       h('button', { class: 'icon', 'aria-label': 'Назад', onClick: () => step(-1) }, '‹'),
       h('strong', { class: 'plabel', 'aria-live': 'polite' }, label),
       h('button', { class: 'icon', 'aria-label': 'Вперёд', onClick: () => step(1) }, '›'),
-      h('button', { onClick: () => { t.anchor = today; ui.rerender(); } }, 'Сегодня')));
+      h('button', { onClick: () => { t.anchor = today; t.day = null; ui.rerender(); } }, 'Сегодня')));
 
   const overdue = listOverdue(state, today).map((o) => occurrence(state, state.tasks.find((x) => x.id === o.taskId), o.n));
-  const inPeriod = listOccurrences(state, from, to);
+  const dayFilter = t.mode === 'month' && t.day ? t.day : null;
+  const inPeriod = listOccurrences(state, from, to).filter((o) => !dayFilter || o.due === dayFilter);
   const open = inPeriod.filter((o) => !o.done && o.due >= today);
   const done = inPeriod.filter((o) => o.done);
   const row = (o) => taskRow(ui, state, o, today);
 
   const blocks = [];
   if (overdue.length) blocks.push(h('section', {}, h('h2', { class: 'danger' }, `Просрочено (${overdue.length})`), overdue.map(row)));
+  if (dayFilter) {
+    blocks.push(h('div', { class: 'dayfilter' },
+      h('span', {}, `Показан ${dayLabel(dayFilter)}`),
+      h('button', { class: 'linkish', onClick: () => { t.day = null; ui.rerender(); } }, 'Весь месяц ✕')));
+  }
   if (t.mode === 'month') {
     const weeks = new Map();
     for (const o of open) {
@@ -106,7 +114,7 @@ export function render(container, state, ui) {
 
   container.replaceChildren(h('div', { class: 'tactics' },
     panel,
-    t.mode === 'month' ? h('div', { class: 'calendar-slot' }) : null, // сетка месяца — T06
+    t.mode === 'month' ? calendarGrid(state, ui, t, today) : null,
     blocks),
   h('button', { class: 'fab primary', 'aria-label': 'Добавить задачу', onClick: () => openTaskForm(ui) }, '+'));
 }

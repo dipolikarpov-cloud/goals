@@ -1,13 +1,80 @@
-import { h } from './dom.js';
+import { h, menu, confirmDialog } from './dom.js';
+import { openForm } from './goalForm.js';
+import { moveItem } from '../selectors.js';
+import { uid } from '../ids.js';
 
 const BASIS_OPTIONS = [['', 'Не выбрано'], ['net', 'На руки'], ['gross', 'До налогов']];
+
+const nextOrder = (items) => items.reduce((m, x) => Math.max(m, x.order + 1), 0);
+const byId = (list, id) => list.find((x) => x.id === id);
+
+function openAreaForm(ui, area = null) {
+  openForm({
+    title: area ? 'Переименовать область' : 'Новая область',
+    fields: [{ name: 'name', label: 'Название', required: true }],
+    values: { name: area?.name ?? '' },
+    onSave: ({ name }) => ui.store.mutate((d) => {
+      if (area) byId(d.areas, area.id).name = name;
+      else d.areas.push({ id: uid('a'), name, archived: false, order: nextOrder(d.areas.filter((a) => !a.archived)) });
+    }),
+  });
+}
+
+async function removeArea(ui, state, area) {
+  const used = state.tasks.filter((t) => t.areaId === area.id).length;
+  if (used) {
+    const text = `У области «${area.name}» есть задачи (${used}). Удалить её нельзя. Архивировать?`;
+    if (await confirmDialog(text, { okLabel: 'Архивировать' })) setArchived(ui, area.id, true);
+    return;
+  }
+  if (!(await confirmDialog(`Удалить область «${area.name}»?`, { danger: true, okLabel: 'Удалить' }))) return;
+  ui.store.mutate((d) => { d.areas = d.areas.filter((a) => a.id !== area.id); });
+}
+
+function setArchived(ui, id, archived) {
+  ui.store.mutate((d) => {
+    const a = byId(d.areas, id);
+    a.archived = archived;
+    // при возврате из архива область встаёт в конец активного списка
+    if (!archived) a.order = nextOrder(d.areas.filter((x) => !x.archived && x.id !== id));
+  });
+}
+
+function areaRow(ui, state, area, siblingsOf, archived) {
+  const items = [['Переименовать', () => openAreaForm(ui, area)]];
+  if (archived) items.push(['Вернуть', () => setArchived(ui, area.id, false)]);
+  else items.push(['Архивировать', () => setArchived(ui, area.id, true)]);
+  items.push(['Удалить', () => removeArea(ui, state, area), true]);
+  const arrows = archived ? null : h('span', { class: 'arrows' },
+    h('button', { class: 'icon', 'aria-label': 'Выше: ' + area.name, onClick: () => ui.store.mutate((d) => moveItem(siblingsOf(d), area.id, -1)) }, '↑'),
+    h('button', { class: 'icon', 'aria-label': 'Ниже: ' + area.name, onClick: () => ui.store.mutate((d) => moveItem(siblingsOf(d), area.id, 1)) }, '↓'));
+  return h('div', { class: 'area-row' },
+    h('span', { class: 'grow' + (archived ? ' muted' : '') }, area.name),
+    arrows,
+    menu('area:' + area.id, items));
+}
+
+function areasBlock(state, ui) {
+  const active = state.areas.filter((a) => !a.archived).sort((a, b) => a.order - b.order);
+  const archived = state.areas.filter((a) => a.archived).sort((a, b) => a.order - b.order);
+  const activeOf = (d) => d.areas.filter((a) => !a.archived);
+  return h('section', { class: 'card' },
+    h('h2', {}, 'Области'),
+    active.length ? active.map((a) => areaRow(ui, state, a, activeOf, false)) : h('p', { class: 'muted' }, 'Областей пока нет'),
+    h('div', { class: 'actions-row' }, h('button', { onClick: () => openAreaForm(ui) }, '+ Область')),
+    archived.length ? h('div', { class: 'archived' },
+      h('h3', { class: 'muted' }, `Архив (${archived.length})`),
+      archived.map((a) => areaRow(ui, state, a, activeOf, true))) : null);
+}
 
 export function render(container, state, ui) {
   const current = state.settings.incomeBasis ?? '';
   container.replaceChildren(
     h('h1', {}, 'Настройки'),
-    h('label', {}, 'Основа учёта денег',
-      h('select', {
-        onChange: (e) => ui.store.mutate((d) => { d.settings.incomeBasis = e.target.value || null; }),
-      }, BASIS_OPTIONS.map(([v, l]) => h('option', { value: v, selected: v === current }, l)))));
+    h('section', { class: 'card' },
+      h('label', {}, 'Основа учёта денег',
+        h('select', {
+          onChange: (e) => ui.store.mutate((d) => { d.settings.incomeBasis = e.target.value || null; }),
+        }, BASIS_OPTIONS.map(([v, l]) => h('option', { value: v, selected: v === current }, l))))),
+    areasBlock(state, ui));
 }

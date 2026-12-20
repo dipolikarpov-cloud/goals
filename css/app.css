@@ -98,3 +98,25 @@ dialog .actions{flex-wrap:wrap}
 .donebox summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .empty{text-align:center;padding:24px 0}
 .fab{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;padding:0;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:6}
+.calendar{margin-bottom:12px}
+.cal-head,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.cal-head span{text-align:center;font-size:13px;color:var(--muted);padding:4px 0}
+.day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:48px;padding:4px 0;border:1px solid transparent;border-radius:10px;background:var(--card);color:var(--text)}
+.day.other{color:var(--muted);opacity:.5}
+.day.today{border-color:var(--accent)}
+.day.over{border-color:var(--danger)}
+.day.over .dnum{color:var(--danger)}
+.day.picked{background:var(--accent);color:#fff;border-color:var(--accent)}
+.day.picked .dots i{background:#fff}
+.dnum{font-size:15px;font-weight:600;line-height:1.2}
+.dots{display:flex;align-items:center;gap:2px;height:10px;margin-top:2px}
+.dots i{display:block;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.dots b{font-size:10px;line-height:1}
+.dayfilter{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:8px 0;padding:4px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:15px}
+.linkish{min-height:44px;padding:0 8px;border:0;background:none;color:var(--accent);font:inherit;cursor:pointer;text-align:left}
+.row-mini{padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.row-mini .linkish{display:block;min-height:0;padding:0;white-space:normal;overflow-wrap:anywhere}
+.area-row{display:flex;align-items:center;gap:4px;padding:4px 0;border-top:1px solid var(--line)}
+.area-row .arrows{display:flex;gap:2px}
+.archived{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
+.archived h3{margin:0 0 4px}

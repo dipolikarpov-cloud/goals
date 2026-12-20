@@ -1,8 +1,11 @@
-import { h, confirmDialog, keepFocus, menu, plural, toast } from './dom.js';
+import { h, confirmDialog, keepFocus, menu, plural, getToday } from './dom.js';
 import { goalProgress, stagesOf, moveItem } from '../selectors.js';
 import { openGoalForm, openStageForm, openGroupForm } from './goalForm.js';
 import { metricsBlock, addMetrics } from './metrics.js';
 import { incomeBlock, addIncome } from './income.js';
+import { openTaskForm, openTaskCard } from './taskForm.js';
+import { listOccurrences, listOverdue } from '../recurrence.js';
+import { addDays, formatShort, relativeLabel } from '../dates.js';
 
 export const STATUS_LABELS = {
   active: 'В работе', done: 'Выполнена', partial: 'Частично выполнена', postponed: 'Отложена',
@@ -79,6 +82,25 @@ function stageRow(s, goal, ui) {
     s.description ? h('p', { class: 'muted meta' }, s.description) : null);
 }
 
+/** Ближайшие 5 открытых экземпляров задач с этой целью (только список, без отметок). */
+function goalTasksBlock(state, goal, ui) {
+  const today = getToday();
+  const tasks = new Map(state.tasks.filter((t) => t.goalId === goal.id).map((t) => [t.id, t]));
+  // просроченные (по дате) идут раньше: listOverdue и listOccurrences не пересекаются по датам
+  const open = [...listOverdue(state, today), ...listOccurrences(state, today, addDays(today, 365))]
+    .filter((o) => !o.done && tasks.has(o.taskId))
+    .slice(0, 5);
+  return h('div', { class: 'module' },
+    h('div', { class: 'group-head' },
+      h('h3', {}, 'Задачи по цели'),
+      h('button', { onClick: () => ui.goToTactics() }, 'Все')),
+    open.length
+      ? open.map((o) => h('div', { class: 'row-mini' },
+        h('span', { class: 'muted' }, `${formatShort(o.due)} · ${relativeLabel(o.due, today, false)}`),
+        h('button', { class: 'linkish', onClick: () => openTaskCard(ui, o.key) }, tasks.get(o.taskId).title)))
+      : h('p', { class: 'muted' }, tasks.size ? 'Открытых задач нет' : 'Задач по цели пока нет'));
+}
+
 function goalBody(state, goal, ui, pos) {
   const groups = [...goal.groups].sort((a, b) => a.order - b.order);
   const stages = stagesOf(state, goal.id);
@@ -106,6 +128,7 @@ function goalBody(state, goal, ui, pos) {
     ungrouped.length ? h('div', { class: 'group' }, ungrouped.map((s) => stageRow(s, goal, ui))) : null,
     groupEls,
     stages.length === 0 ? h('p', { class: 'muted' }, 'Этапов пока нет') : null,
+    goalTasksBlock(state, goal, ui),
     goal.metrics ? metricsBlock(goal, ui) : null,
     goal.income ? incomeBlock(state, goal, ui) : null,
     field('Заметка', goal.note, true),
@@ -116,7 +139,7 @@ function goalBody(state, goal, ui, pos) {
       goal.income ? null : h('button', { onClick: () => addIncome(ui, goal.id) }, '+ Учёт денег'),
       h('button', { onClick: () => openStageForm(ui, goal.id, null) }, 'Добавить этап'),
       h('button', { onClick: () => openGroupForm(ui, goal.id, null) }, 'Добавить группу'),
-      h('button', { onClick: () => toast('Будет в T06') }, 'Добавить задачу'),
+      h('button', { onClick: () => openTaskForm(ui, { goalId: goal.id }) }, 'Добавить задачу'),
       h('button', { onClick: () => openGoalForm(ui, goal.id) }, 'Изменить цель'),
       h('button', {
         'aria-label': 'Переместить цель выше', disabled: !!pos.first,

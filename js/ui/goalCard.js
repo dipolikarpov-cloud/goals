@@ -75,8 +75,8 @@ function stageRow(s, goal, ui) {
         ...arrows(ui, siblings, s.id),
         ['Удалить', () => removeStage(ui, s), true],
       ])),
-    s.dueHint ? h('p', { class: 'muted meta' }, s.dueHint) : null,
-    s.description ? h('p', { class: 'muted meta' }, s.description) : null);
+    s.dueHint ? h('p', { class: 'stage-due' }, s.dueHint) : null,
+    s.description ? h('p', { class: 'stage-desc' }, s.description) : null);
 }
 
 function goalBody(state, goal, ui, pos) {

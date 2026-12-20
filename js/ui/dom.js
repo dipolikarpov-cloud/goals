@@ -54,7 +54,9 @@ export function ring(done, total, size = 44) {
     for (const [k, v] of Object.entries(extra)) el.setAttribute(k, v);
     return el;
   };
-  svg.append(circle('ring-bg'), circle('ring-fg', {
+  svg.append(circle('ring-bg'));
+  // При 0 дуга не рисуется: иначе round-linecap даёт точку вверху кольца.
+  if (frac > 0) svg.append(circle('ring-fg', {
     'stroke-dasharray': `${(c * frac).toFixed(2)} ${c.toFixed(2)}`,
     transform: `rotate(-90 ${size / 2} ${size / 2})`,
   }));

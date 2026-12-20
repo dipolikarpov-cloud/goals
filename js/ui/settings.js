@@ -1,7 +1,8 @@
-import { h, menu, confirmDialog } from './dom.js';
+import { h, menu, confirmDialog, toast } from './dom.js';
 import { openForm } from './goalForm.js';
 import { moveItem } from '../selectors.js';
 import { uid } from '../ids.js';
+import { exportBackup, pickBackupFile, parseBackup, importConfirmText } from '../io/backup.js';
 
 const BASIS_OPTIONS = [['', 'Не выбрано'], ['net', 'На руки'], ['gross', 'До налогов']];
 
@@ -67,6 +68,30 @@ function areasBlock(state, ui) {
       archived.map((a) => areaRow(ui, state, a, activeOf, true))) : null);
 }
 
+async function importBackup(ui) {
+  const file = await pickBackupFile();
+  if (!file) return;
+  let next;
+  try {
+    next = parseBackup(await file.text());
+  } catch (e) {
+    toast(e.message, 6000);
+    return;
+  }
+  if (!(await confirmDialog(importConfirmText(next), { danger: true, okLabel: 'Заменить' }))) return;
+  ui.store.replaceState(next);
+  toast('Данные импортированы');
+}
+
+function backupBlock(state, ui) {
+  return h('section', { class: 'card' },
+    h('h2', {}, 'Резервная копия'),
+    h('p', { class: 'muted' }, 'Экспорт сохраняет цели, задачи и поступления в файл JSON. Настройки синхронизации в файл не входят.'),
+    h('div', { class: 'actions-row' },
+      h('button', { onClick: () => exportBackup(state) }, 'Экспорт'),
+      h('button', { onClick: () => importBackup(ui) }, 'Импорт')));
+}
+
 export function render(container, state, ui) {
   const current = state.settings.incomeBasis ?? '';
   container.replaceChildren(
@@ -76,5 +101,7 @@ export function render(container, state, ui) {
         h('select', {
           onChange: (e) => ui.store.mutate((d) => { d.settings.incomeBasis = e.target.value || null; }),
         }, BASIS_OPTIONS.map(([v, l]) => h('option', { value: v, selected: v === current }, l))))),
-    areasBlock(state, ui));
+    areasBlock(state, ui),
+    backupBlock(state, ui),
+    h('p', { class: 'muted version' }, `Версия ${ui.version}`));
 }

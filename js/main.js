@@ -4,11 +4,20 @@ import * as strategy from './ui/strategy.js';
 import * as tactics from './ui/tactics.js';
 import * as settings from './ui/settings.js';
 
+// Должна совпадать с VERSION в sw.js при каждом релизе.
+export const APP_VERSION = '0.7.0';
+
 const TAB_KEY = 'goals.ui.tab';
 const VIEWS = { strategy, tactics, settings };
 const store = createStore(localStorage);
 // эфемерное состояние интерфейса (не в state); store и rerender нужны видам для действий
-const ui = { store, rerender: () => renderAll(), goToTactics: () => setTab('tactics') };
+const ui = { store, rerender: () => renderAll(), goToTactics: () => setTab('tactics'), version: APP_VERSION };
+
+// Service worker: на localhost только с ?sw=1, чтобы не мешать разработке.
+if ('serviceWorker' in navigator &&
+    (location.hostname !== 'localhost' || new URLSearchParams(location.search).has('sw'))) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 
 let tab = localStorage.getItem(TAB_KEY);
 if (!(tab in VIEWS)) tab = 'strategy';

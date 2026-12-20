@@ -120,3 +120,4 @@ dialog .actions{flex-wrap:wrap}
 .area-row .arrows{display:flex;gap:2px}
 .archived{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
 .archived h3{margin:0 0 4px}
+.version{text-align:center;font-size:13px;margin-top:8px}

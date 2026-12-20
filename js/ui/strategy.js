@@ -1,5 +1,18 @@
 import { h } from './dom.js';
+import { goalsSorted } from '../selectors.js';
+import { goalCard } from './goalCard.js';
+import { openGoalForm } from './goalForm.js';
 
 export function render(container, state, ui) {
-  container.replaceChildren(h('h1', {}, 'Стратегия'));
+  if (!ui.expanded) ui.expanded = new Set();
+  const goals = goalsSorted(state);
+  const list = goals.length
+    ? goals.map((g, i) => goalCard(state, g, ui, { first: i === 0, last: i === goals.length - 1 }))
+    : h('p', { class: 'muted' }, 'Целей пока нет');
+  container.replaceChildren(
+    h('h1', {}, 'Стратегия'),
+    list,
+    h('div', { class: 'actions-row' },
+      h('button', { class: 'primary', onClick: () => openGoalForm(ui) }, 'Добавить цель')),
+  );
 }

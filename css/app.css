@@ -69,3 +69,32 @@ table.metrics td{min-width:104px}
 .row-btn{display:block;width:100%;min-height:44px;margin-bottom:4px;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .row-btn span{display:block}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));background:#1F2328;color:#fff;padding:10px 16px;border-radius:10px;z-index:20;max-width:90vw}
+[hidden]{display:none!important}
+dialog .actions{flex-wrap:wrap}
+.ok{color:var(--ok)}
+.grow{flex:1;min-width:0}
+.row.top{align-items:flex-start}
+.tactics{padding-bottom:88px}
+.tpanel{margin-bottom:12px}
+.segs{display:flex;gap:4px;margin-bottom:8px}
+.seg{flex:1}
+.seg.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.nav{display:flex;align-items:center;gap:8px}
+.plabel{flex:1;text-align:center;min-width:0}
+.tactics h2{font-size:17px;margin:12px 0 8px}
+.weekhead{margin:12px 0 8px;color:var(--muted);font-size:15px}
+.task{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px;cursor:pointer}
+.task.is-done .task-title{text-decoration:line-through;color:var(--muted)}
+.task-top{display:flex;align-items:flex-start;gap:8px}
+.cbwrap{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin-left:-8px}
+.cbwrap input{margin:0}
+.task-main{flex:1;min-width:0}
+.task-title{display:block;width:100%;min-height:44px;padding:0;border:0;background:none;text-align:left;font-weight:600;white-space:normal;overflow-wrap:anywhere}
+.task-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;margin-top:-6px;padding-bottom:4px}
+.counter{display:flex;align-items:center;gap:8px;margin:4px 0 4px 36px}
+.counter .count{flex:1;min-width:0}
+.counter button{white-space:normal}
+.donebox{margin-top:12px}
+.donebox summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.empty{text-align:center;padding:24px 0}
+.fab{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;padding:0;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:6}

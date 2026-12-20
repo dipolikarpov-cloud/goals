@@ -8,7 +8,7 @@
 | T02 | [Стратегия: цели, группы, этапы](tasks/T02-strategy.md) | Haiku | done | [отчёт](reports/T02.md) |
 | T03 | [Модули: таблица показателей и деньги](tasks/T03-modules.md) | Haiku | done | [отчёт](reports/T03.md) |
 | T04 | [Движок повторов и мутации задач](tasks/T04-recurrence.md) | Sonnet | done | [отчёт](reports/T04.md) |
-| T05 | [Тактика: список, форма, просрочка](tasks/T05-tactics.md) | Sonnet | todo | |
+| T05 | [Тактика: список, форма, просрочка](tasks/T05-tactics.md) | Sonnet | done | [отчёт](reports/T05.md) |
 | T06 | [Календарь месяца, области, связь с целями](tasks/T06-calendar-areas.md) | Haiku | todo | |
 | T07 | [PWA, иконки, экспорт/импорт](tasks/T07-pwa-backup.md) | Haiku | todo | |
 | T08 | [Начальные данные в goals-data](tasks/T08-seed.md) | Sonnet | todo | |

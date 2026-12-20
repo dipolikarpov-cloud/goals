@@ -1,3 +1,5 @@
+import { todayMSK } from '../dates.js';
+
 /** h(tag, attrs, ...children): текст — только через textContent / текстовые узлы. */
 export function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
@@ -38,6 +40,15 @@ export function confirmDialog(text, { danger = false, okLabel = 'Да', cancelLa
     const handle = openDialog(body);
     body.closest('dialog').addEventListener('close', () => resolve(result));
   });
+}
+
+/** «Сегодня» по Москве. На localhost можно подменить параметром ?today=YYYY-MM-DD (только dev). */
+export function getToday() {
+  if (location.hostname === 'localhost') {
+    const p = new URLSearchParams(location.search).get('today');
+    if (p && /^\d{4}-\d\d-\d\d$/.test(p)) return p;
+  }
+  return todayMSK();
 }
 
 /** Выполняет fn (обычно store.mutate с перерисовкой) и возвращает фокус на элемент с тем же data-fk. */

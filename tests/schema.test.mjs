@@ -73,7 +73,7 @@ test('миграция v1 → v2: target сбрасывается, у задач
     tasks: [{ id: 't_1', title: 'Задача A', areaId: null, goalId: 'g_1', stageId: null, note: '', start: '2027-01-31', repeat: 'none', monthDay: null, endIndex: null, target: 40, unit: 'задач', createdAt: '' }],
   };
   const v2 = migrate(validate(v1));
-  assert.equal(v2.schemaVersion, 4);
+  assert.equal(v2.schemaVersion, 5);
   assert.equal(v2.goals[0].icon, '');
   assert.equal(v2.tasks[0].target, null);
   assert.deepEqual(v2.tasks[0].subtasks, []);
@@ -97,7 +97,7 @@ test('миграция v2 → v3: короткие названия, новый 
   const v2 = { ...emptyState(), schemaVersion: 2, goals: ids.map((id, i) => ({ id, title: titles[i], icon: '🎯', order: i })) };
   const v3 = migrate(v2);
   const sorted = [...v3.goals].sort((a, b) => a.order - b.order);
-  assert.equal(v3.schemaVersion, 4);
+  assert.equal(v3.schemaVersion, 5);
   assert.deepEqual(sorted.map((g) => g.title), ['Заработать 1,5 млн ₽', 'C', 'D', 'Найти девушку', 'E', 'Своё название']);
   assert.ok(v3.goals.every((g) => g.icon === ''));
 });
@@ -111,9 +111,22 @@ test('миграция v3 → v4: областям без цвета — пал�
   ] };
   const v4 = migrate(v3);
   const c = Object.fromEntries(v4.areas.map((a) => [a.id, a.color]));
-  assert.equal(v4.schemaVersion, 4);
+  assert.equal(v4.schemaVersion, 5);
   assert.equal(c.a2, AREA_COLORS[0]);
   assert.equal(c.a1, AREA_COLORS[1]);
   assert.equal(c.a3, '#123456');
   assert.equal(nextAreaColor(v4.areas), AREA_COLORS[2]);
+});
+
+test('миграция v4 → v5: исходные области получают цвета по смыслу, ручной цвет сохраняется', async () => {
+  const { migrate, emptyState, AREA_COLORS } = await import('../js/schema.js');
+  const v4 = { ...emptyState(), schemaVersion: 4, areas: [
+    { id: 'a1', name: 'Диплом', color: AREA_COLORS[0], archived: false, order: 0 },
+    { id: 'a2', name: 'Друзья', color: '#000001', archived: false, order: 1 },
+    { id: 'a3', name: 'Своя', color: AREA_COLORS[2], archived: false, order: 2 },
+  ] };
+  const c = Object.fromEntries(migrate(v4).areas.map((a) => [a.id, a.color]));
+  assert.equal(c.a1, '#2F4A8A');
+  assert.equal(c.a2, '#000001');
+  assert.equal(c.a3, AREA_COLORS[2]);
 });

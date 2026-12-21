@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export function emptyState() {
   return {
@@ -178,6 +178,24 @@ const MIGRATIONS = {
     const color = new Map(sorted.map((a, i) => [a.id, AREA_COLORS[i % AREA_COLORS.length]]));
     return { ...o, schemaVersion: 4, areas: o.areas.map((a) => ({ ...a, color: a.color || color.get(a.id) })) };
   },
+  // v4 → v5: исходным областям — цвета по смыслу. Цвет, выбранный пользователем вручную, не трогаем.
+  4: (o) => ({
+    ...o, schemaVersion: 5,
+    areas: o.areas.map((a) => (AREA_MEANING[a.name] && AREA_COLORS.some((c) => c.toLowerCase() === (a.color || '').toLowerCase())
+      ? { ...a, color: AREA_MEANING[a.name] } : a)),
+  }),
+};
+
+// Цвета исходных областей по ассоциации.
+const AREA_MEANING = {
+  'Диплом': '#2F4A8A', // тёмно-синий — академическое, серьёзная наука
+  'Подготовка к МГУ': '#7B4FC9', // фиолетовый — амбиции, интеллект
+  'Текущая учёба': '#3A9BD9', // голубой — тоже учёба, но лёгкая, повседневная
+  'Зал и питание': '#2E9E5B', // зелёный — здоровье, тело, еда
+  'Основная работа': '#5E6B7A', // графитовый — офис, рутина, стабильность
+  'Вайбкодинг и фриланс': '#C9921A', // золотой — деньги, путь к цели по доходу
+  'Знакомства и отношения': '#E0559A', // розовый — романтика
+  'Друзья': '#EE7B30', // оранжевый — тепло, веселье
 };
 
 // v2 → v3: цели нумеруются вместо иконок; короткие названия и новый порядок исходных целей.

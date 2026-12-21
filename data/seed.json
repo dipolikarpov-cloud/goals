@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "updatedAt": "2026-12-20T00:00:00.000Z",
   "settings": {
     "appTitle": "Цели",
@@ -9,56 +9,56 @@
     {
       "id": "a_azd34yjkus",
       "name": "Диплом",
-      "color": "#3E7CB1",
+      "color": "#2F4A8A",
       "archived": false,
       "order": 0
     },
     {
       "id": "a_4awlwpas6h",
       "name": "Подготовка к МГУ",
-      "color": "#E08A1E",
+      "color": "#7B4FC9",
       "archived": false,
       "order": 1
     },
     {
       "id": "a_554mblbk58",
       "name": "Зал и питание",
-      "color": "#2E9E6E",
+      "color": "#2E9E5B",
       "archived": false,
       "order": 2
     },
     {
       "id": "a_zminic93bk",
       "name": "Текущая учёба",
-      "color": "#8E5CC2",
+      "color": "#3A9BD9",
       "archived": false,
       "order": 3
     },
     {
       "id": "a_8j01immwou",
       "name": "Основная работа",
-      "color": "#D6578F",
+      "color": "#5E6B7A",
       "archived": false,
       "order": 4
     },
     {
       "id": "a_05dbrzyuc4",
       "name": "Вайбкодинг и фриланс",
-      "color": "#1F9AA6",
+      "color": "#C9921A",
       "archived": false,
       "order": 5
     },
     {
       "id": "a_h1lvx55107",
       "name": "Знакомства и отношения",
-      "color": "#A0782D",
+      "color": "#E0559A",
       "archived": false,
       "order": 6
     },
     {
       "id": "a_1z4qua7rk0",
       "name": "Друзья",
-      "color": "#6C7A89",
+      "color": "#EE7B30",
       "archived": false,
       "order": 7
     }

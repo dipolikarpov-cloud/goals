@@ -6,7 +6,7 @@ import * as tactics from './ui/tactics.js';
 import * as settings from './ui/settings.js';
 
 // Должна совпадать с VERSION в sw.js при каждом релизе.
-export const APP_VERSION = '0.14.0';
+export const APP_VERSION = '0.15.0';
 
 const TAB_KEY = 'goals.ui.tab';
 const VIEWS = { strategy, tactics, settings };

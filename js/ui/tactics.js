@@ -61,51 +61,66 @@ function taskRow(ui, state, o, today) {
 
 export function render(container, state, ui) {
   const today = getToday();
-  const t = ui.tactics || (ui.tactics = { anchor: today, day: null, doneOpen: false });
+  const t = ui.tactics || (ui.tactics = { mode: 'week', week: startOfWeek(today), anchor: today, day: null, doneOpen: false });
   bindOutsideDeselect(ui);
   const row = (o) => taskRow(ui, state, o, today);
+  const go = (patch) => { Object.assign(t, patch); ui.rerender(); };
 
-  // неделя Пн–Вс; просроченные показаны выше, здесь только открытые с сегодняшнего дня
-  const weekFrom = startOfWeek(today);
-  const weekTo = addDays(weekFrom, 6);
-  const week = listOccurrences(state, weekFrom, weekTo);
-  const weekOpen = week.filter((o) => !o.done && o.due >= today);
-  const weekDone = week.filter((o) => o.done);
-  const overdue = listOverdue(state, today);
+  // Переключатель «Неделя / Месяц»: на неделе смотрим дедлайны, в месяце их расставляем.
+  const seg = h('div', { class: 'seg', role: 'tablist' },
+    [['week', 'Неделя'], ['month', 'Месяц']].map(([mode, label]) => h('button', {
+      role: 'tab', 'aria-selected': String(t.mode === mode), class: t.mode === mode ? 'on' : null,
+      onClick: () => go({ mode, day: null }),
+    }, label)));
 
-  const [y, m] = parts(t.anchor);
-  const shift = (dir) => {
-    t.anchor = addMonthsClamped(t.anchor, dir);
-    t.day = null;
-    ui.rerender();
-  };
-  const monthNav = h('div', { class: 'nav' },
-    h('button', { class: 'icon', 'aria-label': 'Предыдущий месяц', onClick: () => shift(-1) }, '‹'),
-    h('strong', { class: 'plabel', 'aria-live': 'polite' }, formatMonth(y, m)),
-    h('button', { class: 'icon', 'aria-label': 'Следующий месяц', onClick: () => shift(1) }, '›'),
-    h('button', { onClick: () => { t.anchor = today; t.day = null; ui.rerender(); } }, 'Сегодня'));
+  const blocks = [seg];
+  let fabDate = today;
 
-  const dayList = t.day ? listOccurrences(state, t.day, t.day) : [];
-
-  const blocks = [];
-  if (overdue.length) {
-    blocks.push(h('section', { class: 'tpanel' }, h('h2', { class: 'danger' }, `Просрочено (${overdue.length})`), overdue.map(row)));
-  }
-  blocks.push(h('section', { class: 'tpanel' },
-    h('h2', {}, 'На этой неделе'),
-    h('p', { class: 'muted' }, rangeLabel(weekFrom, weekTo, today)),
-    weekOpen.length ? weekOpen.map(row) : h('p', { class: 'empty' }, '☀️ На этой неделе дедлайнов нет'),
-    weekDone.length ? h('details', {
-      class: 'donebox', open: t.doneOpen, onToggle: (e) => { t.doneOpen = e.target.open; },
-    }, h('summary', {}, `Выполнено (${weekDone.length})`), weekDone.map(row)) : null));
-  blocks.push(h('section', { class: 'tpanel cardlike' }, monthNav, calendarGrid(state, ui, t, today)));
-  if (t.day) {
-    blocks.push(h('section', { class: 'tpanel day-panel' },
-      h('h2', {}, dayTitle(t.day)),
-      dayList.length ? dayList.map(row) : h('p', { class: 'empty' }, '🍃 На этот день задач нет'),
-      h('button', { class: 'primary', onClick: () => openTaskForm(ui, { date: t.day }) }, `＋ Дедлайн на ${dayLabel(t.day)}`)));
+  if (t.mode === 'week') {
+    // Просрочка — всегда сверху, на любой неделе. В списке недели — только открытые с сегодняшнего дня.
+    const overdue = listOverdue(state, today);
+    if (overdue.length) {
+      blocks.push(h('section', { class: 'tpanel' }, h('h2', { class: 'danger' }, `Просрочено (${overdue.length})`), overdue.map(row)));
+    }
+    const from = t.week;
+    const to = addDays(from, 6);
+    const isCurrent = from === startOfWeek(today);
+    const items = listOccurrences(state, from, to);
+    const open = items.filter((o) => !o.done && o.due >= today);
+    const done = items.filter((o) => o.done);
+    const weekNav = h('div', { class: 'nav' },
+      h('button', { class: 'icon', 'aria-label': 'Предыдущая неделя', onClick: () => go({ week: addDays(t.week, -7) }) }, '‹'),
+      h('strong', { class: 'plabel wk', 'aria-live': 'polite' }, rangeLabel(from, to, today)),
+      h('button', { class: 'icon', 'aria-label': 'Следующая неделя', onClick: () => go({ week: addDays(t.week, 7) }) }, '›'),
+      h('button', { disabled: isCurrent, onClick: () => go({ week: startOfWeek(today) }) }, 'Сегодня'));
+    blocks.push(h('section', { class: 'tpanel' },
+      h('h2', {}, isCurrent ? 'На этой неделе' : 'Неделя'),
+      weekNav,
+      open.length ? open.map(row) : h('p', { class: 'empty' }, isCurrent ? '☀️ На этой неделе дедлайнов нет' : '☀️ На эту неделю дедлайнов нет'),
+      done.length ? h('details', {
+        class: 'donebox', open: t.doneOpen, onToggle: (e) => { t.doneOpen = e.target.open; },
+      }, h('summary', {}, `Выполнено (${done.length})`), done.map(row)) : null));
+    if (!isCurrent && from > today) fabDate = from;
+  } else {
+    const [y, m] = parts(t.anchor);
+    const monthNav = h('div', { class: 'nav' },
+      h('button', { class: 'icon', 'aria-label': 'Предыдущий месяц', onClick: () => go({ anchor: addMonthsClamped(t.anchor, -1), day: null }) }, '‹'),
+      h('strong', { class: 'plabel', 'aria-live': 'polite' }, formatMonth(y, m)),
+      h('button', { class: 'icon', 'aria-label': 'Следующий месяц', onClick: () => go({ anchor: addMonthsClamped(t.anchor, 1), day: null }) }, '›'),
+      h('button', { onClick: () => go({ anchor: today, day: null }) }, 'Сегодня'));
+    blocks.push(h('section', { class: 'tpanel cardlike' }, monthNav, calendarGrid(state, ui, t, today)));
+    if (t.day) {
+      const dayList = listOccurrences(state, t.day, t.day);
+      blocks.push(h('section', { class: 'tpanel day-panel' },
+        h('h2', {}, dayTitle(t.day)),
+        dayList.length ? dayList.map(row) : h('p', { class: 'empty' }, '🍃 На этот день задач нет'),
+        h('button', { class: 'primary', onClick: () => openTaskForm(ui, { date: t.day }) }, `＋ Дедлайн на ${dayLabel(t.day)}`)));
+      fabDate = t.day;
+    } else {
+      blocks.push(h('p', { class: 'muted hint-tap' }, 'Нажмите на день, чтобы поставить дедлайн'));
+    }
   }
 
   container.replaceChildren(h('div', { class: 'tactics' }, blocks),
-    h('button', { class: 'fab primary', 'aria-label': 'Добавить задачу', onClick: () => openTaskForm(ui, { date: t.day || today }) }, '+'));
+    h('button', { class: 'fab primary', 'aria-label': 'Добавить задачу', onClick: () => openTaskForm(ui, { date: fabDate }) }, '+'));
 }

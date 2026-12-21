@@ -4,9 +4,10 @@ import { createSync } from './sync/controller.js';
 import * as strategy from './ui/strategy.js';
 import * as tactics from './ui/tactics.js';
 import * as settings from './ui/settings.js';
+import * as lock from './ui/lock.js';
 
 // Должна совпадать с VERSION в sw.js при каждом релизе.
-export const APP_VERSION = '0.16.0';
+export const APP_VERSION = '0.17.0';
 
 const TAB_KEY = 'goals.ui.tab';
 const VIEWS = { strategy, tactics, settings };
@@ -27,7 +28,7 @@ function askConflict(remoteState) {
 }
 const sync = createSync({ store, storage: localStorage, onConflict: askConflict });
 // эфемерное состояние интерфейса (не в state); store и rerender нужны видам для действий
-const ui = { store, rerender: () => renderAll(), goToTactics: () => setTab('tactics'), version: APP_VERSION, sync };
+const ui = { store, rerender: () => renderAll(), goToTactics: () => setTab('tactics'), goToStrategy: () => setTab('strategy'), version: APP_VERSION, sync, lock };
 
 // Service worker: на localhost только с ?sw=1, чтобы не мешать разработке.
 if ('serviceWorker' in navigator &&
@@ -80,8 +81,12 @@ function renderAll() {
   const state = store.getState();
   document.title = state.settings.appTitle;
   renderHeader();
-  VIEWS[tab].render(document.getElementById('view'), state, ui);
+  const view = document.getElementById('view');
+  // «Стратегия» открывается только после ввода кода (один раз за запуск).
+  if (tab === 'strategy' && lock.needsScreen()) lock.render(view, () => renderAll());
+  else VIEWS[tab].render(view, state, ui);
 }
+lock.initLock(() => renderAll());
 
 store.subscribe(renderAll);
 // iOS Safari отдаёт click по пустому месту в document, только если у контейнера есть свой обработчик клика.

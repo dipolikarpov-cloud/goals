@@ -154,11 +154,21 @@ function backupBlock(state, ui) {
       h('button', { onClick: () => importBackup(ui) }, 'Импорт')));
 }
 
+function lockBlock(ui) {
+  return h('section', { class: 'card' },
+    h('h2', {}, 'Код для «Стратегии»'),
+    h('p', { class: 'muted' }, 'Код из 6 цифр хранится только на этом устройстве.'),
+    h('div', { class: 'actions-row' }, h('button', { onClick: () => { ui.lock.startChange(); ui.goToStrategy(); } }, 'Сменить код')));
+}
+
 export function render(container, state, ui) {
   container.replaceChildren(
-    goalsBlock(ui),
+    ...(ui.lock.isUnlocked()
+      ? [goalsBlock(ui), lockBlock(ui)]
+      : [h('section', { class: 'card' }, h('h2', {}, 'Цели и код'),
+        h('p', { class: 'muted' }, 'Сброс целей, смена кода и резервная копия доступны после входа в «Стратегию» по коду.'))]),
     areasBlock(state, ui),
     syncBlock(ui),
-    backupBlock(state, ui),
+    ui.lock.isUnlocked() ? backupBlock(state, ui) : null,
     h('p', { class: 'muted version' }, `Версия ${ui.version}`));
 }

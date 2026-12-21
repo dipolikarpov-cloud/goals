@@ -249,3 +249,27 @@ table.metrics td{min-width:104px}
 .swatch::-moz-color-swatch{border:0;border-radius:50%}
 .adot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--c);vertical-align:1px}
 .area-row .swatch{margin-right:8px}
+/* Переключатель «Неделя / Месяц» в стиле iOS segmented control */
+.seg{display:flex;gap:2px;padding:3px;margin:0 0 14px;border-radius:12px;background:var(--fill)}
+.seg button{flex:1;min-height:36px;border:0;border-radius:9px;background:none;color:var(--text);font-weight:600;box-shadow:none}
+.seg button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.tpanel .nav{margin:4px 0 10px}
+.hint-tap{text-align:center;margin:4px 0 12px}
+/* Экран кода «Стратегии» — как на iPhone */
+.lock{display:flex;flex-direction:column;align-items:center;padding:24px 0 16px;text-align:center}
+.lock-icon{font-size:30px;margin-bottom:6px}
+.lock-title{margin:0 0 6px;font-size:22px}
+.lock-hint{max-width:280px;margin:0 0 8px;font-size:14px}
+.lock-dots{display:flex;gap:16px;margin:18px 0 6px}
+.lock-dots i{display:block;width:14px;height:14px;border-radius:50%;border:1.5px solid var(--text);transition:background .12s}
+.lock-dots i.on{background:var(--text)}
+.lock-dots.shake{animation:lock-shake .4s}
+@keyframes lock-shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.lock-error{min-height:22px;margin:0 0 10px;color:var(--danger);font-size:14px}
+.lock-pad{display:grid;grid-template-columns:repeat(3,76px);gap:16px 24px;justify-content:center}
+.lock-key{width:76px;height:76px;min-height:76px;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--text);font-size:30px;font-weight:400;box-shadow:none}
+.lock-key:active{background:var(--line)}
+.lock-erase{background:none;font-size:24px}
+.lock-forgot{margin-top:18px;background:none;border:0;box-shadow:none;color:var(--accent);font-weight:600}
+@media (prefers-reduced-motion:reduce){.lock-dots.shake{animation:none}}
+.plabel.wk{text-transform:none}

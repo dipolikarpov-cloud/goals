@@ -6,7 +6,7 @@ import * as tactics from './ui/tactics.js';
 import * as settings from './ui/settings.js';
 
 // Должна совпадать с VERSION в sw.js при каждом релизе.
-export const APP_VERSION = '0.12.0';
+export const APP_VERSION = '0.13.0';
 
 const TAB_KEY = 'goals.ui.tab';
 const VIEWS = { strategy, tactics, settings };
@@ -35,8 +35,8 @@ if ('serviceWorker' in navigator &&
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
-let tab = localStorage.getItem(TAB_KEY);
-if (!(tab in VIEWS)) tab = 'strategy';
+// Приложение всегда открывается на «Тактике» — это основной экран.
+let tab = 'tactics';
 
 function setTab(next) {
   tab = next;
@@ -59,7 +59,7 @@ function syncIndicator() {
   return h('button', { class: 'icon sync-' + status, 'aria-label': 'Синхронизация', onClick: showInfo }, SYNC_ICON[status]);
 }
 
-const TABS = [['strategy', 'Стратегия', 'target'], ['tactics', 'Тактика', 'calendar'], ['settings', 'Настройки', 'gear']];
+const TABS = [['tactics', 'Тактика', 'calendar'], ['strategy', 'Стратегия', 'target'], ['settings', 'Настройки', 'gear']];
 
 function renderHeader() {
   const state = store.getState();

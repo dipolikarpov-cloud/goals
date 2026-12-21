@@ -23,7 +23,7 @@ function arrows(ui, pick, id) {
 }
 
 async function removeGoal(ui, goal, stageCount) {
-  const text = `Удалить цель и ${stageCount} ${plural(stageCount, 'этап', 'этапа', 'этапов')}? Задачи останутся без привязки`;
+  const text = `Удалить цель «${goal.title}» и ${stageCount} ${plural(stageCount, 'этап', 'этапа', 'этапов')}? Это нельзя отменить.`;
   if (!(await confirmDialog(text, { danger: true, okLabel: 'Удалить' }))) return;
   ui.expanded.delete(goal.id);
   change(ui, (d) => {
@@ -122,7 +122,10 @@ function goalBody(state, goal, ui, pos) {
     goal.income ? incomeBlock(state, goal, ui) : null,
     field('Заметка', goal.note, true),
     field('Итог года', goal.resultNote, true),
-    h('label', {}, 'Статус цели', statusSelect));
+    h('label', {}, 'Статус цели', statusSelect),
+    h('div', { class: 'goal-footer' },
+      h('button', { onClick: () => openGoalForm(ui, goal.id) }, 'Изменить цель'),
+      h('button', { class: 'danger', onClick: () => removeGoal(ui, goal, stages.length) }, 'Удалить цель')));
 }
 
 /** Карточка цели: закрытая (заголовок с прогрессом) или раскрытая (с этапами). pos: { first, last } */

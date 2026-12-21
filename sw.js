@@ -1,5 +1,5 @@
 // Service worker «Цели». При каждом релизе поднимать VERSION (совпадает с APP_VERSION в js/main.js).
-const VERSION = '0.17.0';
+const VERSION = '0.18.0';
 const CACHE = 'goals-' + VERSION;
 
 // Оболочка приложения: всё, что нужно для офлайн-запуска. Пути относительно sw.js.
@@ -8,7 +8,6 @@ const ASSETS = [
   './index.html',
   './manifest.webmanifest',
   './css/app.css',
-  './data/seed.json',
   './js/main.js',
   './js/store.js',
   './js/schema.js',

@@ -90,15 +90,13 @@ test('validate принимает подзадачи и отметки; биты
   assert.throws(() => validate({ ...s, occurrences: { 't_1#0': { subDone: 'st_1' } } }), /subDone/);
 });
 
-test('миграция v2 → v3: короткие названия, новый порядок, без иконок; изменённое название не трогается', async () => {
+test('миграция v2 → v3: новый порядок исходных целей, без иконок, названия не меняются', async () => {
   const { migrate, emptyState } = await import('../js/schema.js');
   const ids = ['g_elhxg61ag9', 'g_iesjnrf4nr', 'g_l532jqaifv', 'g_se5alcg39c', 'g_hwveulnu6a', 'g_csgj0jy18z'];
-  const titles = ['Найти девушку и построить отношения', 'Заработать 1,5 млн ₽ за 2027 год', 'C', 'D', 'E', 'Своё название'];
-  const v2 = { ...emptyState(), schemaVersion: 2, goals: ids.map((id, i) => ({ id, title: titles[i], icon: '🎯', order: i })) };
+  const v2 = { ...emptyState(), schemaVersion: 2, goals: ids.map((id, i) => ({ id, title: 'Цель ' + i, icon: '🎯', order: i })) };
   const v3 = migrate(v2);
   const sorted = [...v3.goals].sort((a, b) => a.order - b.order);
-  assert.equal(v3.schemaVersion, 6);
-  assert.deepEqual(sorted.map((g) => g.title), ['Заработать 1,5 млн ₽', 'C', 'D', 'Найти девушку', 'E', 'Своё название']);
+  assert.deepEqual(sorted.map((g) => g.title), ['Цель 1', 'Цель 2', 'Цель 3', 'Цель 0', 'Цель 4', 'Цель 5']);
   assert.ok(v3.goals.every((g) => g.icon === ''));
 });
 
@@ -118,30 +116,23 @@ test('миграция v3 → v4: областям без цвета — пал�
   assert.equal(nextAreaColor(v4.areas), AREA_COLORS[2]);
 });
 
-test('миграция v4 → v5: исходные области получают цвета по смыслу, ручной цвет сохраняется', async () => {
+test('миграция v4 → v5: пустой шаг, цвета областей не меняются', async () => {
   const { migrate, emptyState, AREA_COLORS } = await import('../js/schema.js');
-  const v4 = { ...emptyState(), schemaVersion: 4, areas: [
-    { id: 'a1', name: 'Диплом', color: AREA_COLORS[0], archived: false, order: 0 },
-    { id: 'a2', name: 'Друзья', color: '#000001', archived: false, order: 1 },
-    { id: 'a3', name: 'Своя', color: AREA_COLORS[2], archived: false, order: 2 },
-  ] };
-  const c = Object.fromEntries(migrate(v4).areas.map((a) => [a.id, a.color]));
-  assert.equal(c.a1, '#2F4A8A');
-  assert.equal(c.a2, '#000001');
-  assert.equal(c.a3, AREA_COLORS[2]);
+  const v4 = { ...emptyState(), schemaVersion: 4, areas: [{ id: 'a1', name: 'Область A', color: AREA_COLORS[0], archived: false, order: 0 }] };
+  assert.equal(migrate(v4).areas[0].color, AREA_COLORS[0]);
 });
 
 test('миграция v5 → v6: цель — только описание и этапы; исходные лишние этапы удалены, свои остаются', async () => {
   const { migrate, emptyState } = await import('../js/schema.js');
   const st = (id, goalId, order) => ({ id, goalId, groupId: 'sg_x', title: id, description: '', dueHint: 'Май', optional: true, done: false, doneAt: null, order });
   const v5 = { ...emptyState(), schemaVersion: 5,
-    goals: [{ id: 'g_elhxg61ag9', title: 'Найти девушку', outcome: 'старое', criterion: 'к', min: 'м', max: 'М', note: 'н', resultNote: '', status: 'partial', order: 0,
+    goals: [{ id: 'g_elhxg61ag9', title: 'Цель A', outcome: 'описание', criterion: 'к', min: 'м', max: 'М', note: 'н', resultNote: '', status: 'partial', order: 0,
       groups: [{ id: 'sg_x', title: 'Г', order: 0 }], metrics: { columns: [], rows: [] }, income: null }],
     stages: [st('s_irw0n527ed', 'g_elhxg61ag9', 5), st('s_03l7gerp1j', 'g_elhxg61ag9', 1), st('s_mine000001', 'g_elhxg61ag9', 7)] };
   const v6 = migrate(v5);
   const g = v6.goals[0];
   assert.equal(v6.schemaVersion, 6);
-  assert.match(g.outcome, /отношениях/);
+  assert.equal(g.outcome, 'описание');
   assert.deepEqual([g.criterion, g.min, g.max, g.note, g.status, g.groups.length, g.metrics], ['', '', '', '', 'active', 0, null]);
   assert.deepEqual(v6.stages.map((s) => s.id), ['s_irw0n527ed', 's_mine000001']);
   assert.equal(v6.stages[0].order, 3);

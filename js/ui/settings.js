@@ -89,29 +89,6 @@ async function importBackup(ui) {
   toast('Данные импортированы');
 }
 
-/** Заменяет только цели, этапы и поступления исходными (из seed). Задачи и области не трогает. */
-async function resetGoals(ui) {
-  const text = 'Заменить цели, этапы и поступления исходными? Задачи и области останутся.';
-  if (!(await confirmDialog(text, { danger: true, okLabel: 'Сбросить' }))) return;
-  let seed;
-  try {
-    seed = await ui.store.loadSeed();
-  } catch {
-    toast('Не удалось загрузить исходные цели', 5000);
-    return;
-  }
-  ui.store.mutate((d) => { d.goals = seed.goals; d.stages = seed.stages; d.incomes = seed.incomes; });
-  toast('Цели сброшены к исходным');
-}
-
-function goalsBlock(ui) {
-  return h('section', { class: 'card' },
-    h('h2', {}, 'Цели'),
-    h('p', { class: 'muted' }, 'Исходные цели из приложения. Задачи и области при сбросе сохраняются.'),
-    h('div', { class: 'actions-row' },
-      h('button', { class: 'danger', onClick: () => resetGoals(ui) }, 'Сбросить к исходным целям')));
-}
-
 function syncBlock(ui) {
   const sync = ui.sync;
   const cfg = sync.getConfig();
@@ -164,9 +141,9 @@ function lockBlock(ui) {
 export function render(container, state, ui) {
   container.replaceChildren(
     ...(ui.lock.isUnlocked()
-      ? [goalsBlock(ui), lockBlock(ui)]
+      ? [lockBlock(ui)]
       : [h('section', { class: 'card' }, h('h2', {}, 'Цели и код'),
-        h('p', { class: 'muted' }, 'Сброс целей, смена кода и резервная копия доступны после входа в «Стратегию» по коду.'))]),
+        h('p', { class: 'muted' }, 'Смена кода и резервная копия доступны после входа в «Стратегию» по коду.'))]),
     areasBlock(state, ui),
     syncBlock(ui),
     ui.lock.isUnlocked() ? backupBlock(state, ui) : null,

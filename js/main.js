@@ -7,7 +7,7 @@ import * as settings from './ui/settings.js';
 import * as lock from './ui/lock.js';
 
 // Должна совпадать с VERSION в sw.js при каждом релизе.
-export const APP_VERSION = '0.17.0';
+export const APP_VERSION = '0.18.0';
 
 const TAB_KEY = 'goals.ui.tab';
 const VIEWS = { strategy, tactics, settings };
@@ -95,7 +95,7 @@ for (const id of ['header', 'view']) document.getElementById(id)?.addEventListen
 sync.subscribe(renderHeader);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.syncNow(); });
 renderAll();
-// пустое состояние заполняется исходными целями из data/seed.json; синхронизация — после загрузки
+// цели не вшиты в приложение: на новом устройстве они приходят из синхронизации (goals-data)
 store.init().then(() => {
   renderAll();
   sync.syncNow();

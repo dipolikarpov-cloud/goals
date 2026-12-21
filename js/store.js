@@ -2,16 +2,8 @@ import { emptyState, validate, migrate } from './schema.js';
 
 export const STATE_KEY = 'goals.state';
 export const BROKEN_KEY = 'goals.state.broken';
-/** '1' — состояние это нетронутый seed (исходные цели из data/seed.json); снимается при первом изменении. */
+/** '1' — состояние нетронуто (исторически: исходные цели); сейчас не выставляется, флаг только снимается. */
 export const PRISTINE_KEY = 'goals.pristine';
-export const SEED_URL = './data/seed.json';
-
-/** Исходные цели из data/seed.json: validate → migrate. Бросает ошибку, если файл не загрузился. */
-export async function fetchSeed(fetchFn = fetch) {
-  const res = await fetchFn(SEED_URL);
-  if (!res.ok) throw new Error('seed: HTTP ' + res.status);
-  return migrate(validate(await res.json()));
-}
 
 export function createStore(storage) {
   const subs = new Set();
@@ -48,23 +40,8 @@ export function createStore(storage) {
     /** Состояние — нетронутый seed: синхронизация заменяет его версией с сервера без вопросов. */
     isPristine: () => pristine,
     markClean() { dirty = false; },
-    /**
-     * Пустое состояние (нет целей и задач) → загрузить исходные цели из seed.
-     * Без сети и без seed остаётся emptyState(). Асинхронно только при старте.
-     */
-    async init(fetchFn = fetch) {
-      if (state.goals.length || state.tasks.length) return;
-      try {
-        state = await fetchSeed(fetchFn);
-      } catch {
-        return;
-      }
-      save();
-      pristine = true;
-      storage.setItem(PRISTINE_KEY, '1');
-      notify();
-    },
-    loadSeed: () => fetchSeed(),
+    /** Цели в приложение не вшиты: на новом устройстве они приходят из синхронизации с goals-data. */
+    async init() {},
     mutate(fn) {
       const draft = structuredClone(state);
       fn(draft);

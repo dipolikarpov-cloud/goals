@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export function emptyState() {
   return {
@@ -184,7 +184,42 @@ const MIGRATIONS = {
     areas: o.areas.map((a) => (AREA_MEANING[a.name] && AREA_COLORS.some((c) => c.toLowerCase() === (a.color || '').toLowerCase())
       ? { ...a, color: AREA_MEANING[a.name] } : a)),
   }),
+  5: v5to6,
 };
+
+// v5 → v6: цель — только название, описание (поле outcome) и этапы с описанием.
+// У всех целей убираются критерий, минимум, максимум, заметки, статус, группы и модули (таблица, деньги).
+// Исходные этапы удаляются, кроме четырёх этапов цели «Найти девушку»; этапы, добавленные пользователем, остаются.
+const V6_DESCRIPTIONS = {
+  g_iesjnrf4nr: '1 500 000 ₽ суммарных поступлений за год: зарплата, премии и фриланс с ИИ (вайбкодинг).',
+  g_l532jqaifv: 'Защитить диплом бакалавриата и поступить на бюджет в магистратуру МГУ на «Финансовую аналитику».',
+  g_se5alcg39c: 'Стать заметно суше (14–15% жира при исходных ~21%) и при этом прибавить в силовых.',
+  g_elhxg61ag9: 'Научиться знакомиться и войти в 2028 год в устойчивых отношениях — около трёх месяцев или дольше.',
+  g_hwveulnu6a: 'Побывать на концерте. Зависит от бюджета, визы и планов друзей.',
+  g_csgj0jy18z: 'Войти в 2028 год с Audi A4. Самый низкий приоритет: концерт важнее машины.',
+};
+const V6_GIRL_STAGES = ['s_3fk3bps8wq', 's_7hjmy7hnjx', 's_i996bgi0dy', 's_irw0n527ed'];
+const V6_DROP_STAGES = new Set(['s_03l7gerp1j', 's_1794uhbnjv', 's_28pxv3dvc6', 's_55t5iz07w1', 's_5apiprcwhf', 's_5ci9vip7dq',
+  's_87lmjmudy9', 's_bjnxqghzyr', 's_bvxfd313pb', 's_c32v3sly51', 's_cef6mq8q3f', 's_cozr4dsvsk', 's_cueelimubm', 's_eupcjaladv',
+  's_gn7929bu7y', 's_ieebjyer1l', 's_iva9k0uyo6', 's_j4rjpqxvae', 's_ogd1kx5xbh', 's_p7kogbisqr', 's_plbgjecdiz', 's_pswknf85o2',
+  's_ta9hpdzbh2', 's_vs8x2j58i5', 's_zeu07uoltp']);
+function v5to6(o) {
+  const goals = o.goals.map((g) => ({
+    ...g,
+    outcome: V6_DESCRIPTIONS[g.id] ?? g.outcome,
+    criterion: '', min: '', max: '', note: '', resultNote: '', status: 'active',
+    groups: [], metrics: null, income: null,
+  }));
+  const stages = o.stages
+    .filter((s) => !V6_DROP_STAGES.has(s.id))
+    .map((s) => ({ ...s, groupId: null, dueHint: '', optional: false }));
+  // Этапы цели «Найти девушку» — в порядке ТЗ: переписка, свидания, близость, отношения.
+  for (const s of stages) {
+    const i = V6_GIRL_STAGES.indexOf(s.id);
+    if (i >= 0) s.order = i;
+  }
+  return { ...o, schemaVersion: 6, goals, stages };
+}
 
 // Цвета исходных областей по ассоциации.
 const AREA_MEANING = {

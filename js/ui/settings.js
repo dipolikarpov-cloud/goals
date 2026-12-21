@@ -5,7 +5,6 @@ import { uid } from '../ids.js';
 import { areaColor, nextAreaColor } from '../schema.js';
 import { exportBackup, pickBackupFile, parseBackup, importConfirmText } from '../io/backup.js';
 
-const BASIS_OPTIONS = [['', 'Не выбрано'], ['net', 'На руки'], ['gross', 'До налогов']];
 
 const nextOrder = (items) => items.reduce((m, x) => Math.max(m, x.order + 1), 0);
 const byId = (list, id) => list.find((x) => x.id === id);
@@ -156,13 +155,7 @@ function backupBlock(state, ui) {
 }
 
 export function render(container, state, ui) {
-  const current = state.settings.incomeBasis ?? '';
   container.replaceChildren(
-    h('section', { class: 'card' },
-      h('label', {}, 'Основа учёта денег',
-        h('select', {
-          onChange: (e) => ui.store.mutate((d) => { d.settings.incomeBasis = e.target.value || null; }),
-        }, BASIS_OPTIONS.map(([v, l]) => h('option', { value: v, selected: v === current }, l))))),
     goalsBlock(ui),
     areasBlock(state, ui),
     syncBlock(ui),

@@ -64,15 +64,11 @@ export function openGoalForm(ui, goalId = null) {
   const g = goalId ? ui.store.getState().goals.find((x) => x.id === goalId) : null;
   openForm({
     title: g ? 'Изменить цель' : 'Новая цель',
+    // Описание цели хранится в поле outcome (историческое имя).
     values: g ?? {},
     fields: [
       { name: 'title', label: 'Название', required: true },
-      { name: 'outcome', label: 'Ожидаемый итог (одна строка)' },
-      { name: 'criterion', label: 'Критерий итогового результата' },
-      { name: 'min', label: 'Минимум' },
-      { name: 'max', label: 'Максимум' },
-      { name: 'note', label: 'Заметка', type: 'textarea' },
-      { name: 'resultNote', label: 'Итог года', type: 'textarea' },
+      { name: 'outcome', label: 'Описание', type: 'textarea' },
     ],
     onSave: (data) => ui.store.mutate((d) => {
       if (g) {
@@ -80,8 +76,8 @@ export function openGoalForm(ui, goalId = null) {
         return;
       }
       d.goals.push({
-        id: uid('g'), ...data, status: 'active', order: nextOrder(d.goals),
-        groups: [], metrics: null, income: null,
+        id: uid('g'), ...data, criterion: '', min: '', max: '', note: '', resultNote: '',
+        status: 'active', order: nextOrder(d.goals), groups: [], metrics: null, income: null,
       });
     }),
   });
@@ -90,34 +86,22 @@ export function openGoalForm(ui, goalId = null) {
 export function openStageForm(ui, goalId, stageId = null) {
   const st = ui.store.getState();
   const s = stageId ? st.stages.find((x) => x.id === stageId) : null;
-  const groups = [...(st.goals.find((g) => g.id === goalId)?.groups ?? [])].sort((a, b) => a.order - b.order);
   openForm({
     title: s ? 'Изменить этап' : 'Новый этап',
-    values: { ...(s ?? {}), groupId: s?.groupId ?? '' },
+    values: s ?? {},
     fields: [
       { name: 'title', label: 'Название', required: true },
-      { name: 'description', label: 'Описание (1–2 предложения)', type: 'textarea' },
-      { name: 'dueHint', label: 'Ориентир срока, например «Март–май»' },
-      {
-        name: 'groupId', label: 'Группа', type: 'select',
-        options: [['', 'Без группы'], ...groups.map((g) => [g.id, g.title])],
-      },
-      { name: 'optional', label: 'Опциональный (не входит в счётчик)', type: 'checkbox' },
+      { name: 'description', label: 'Описание', type: 'textarea' },
     ],
-    onSave: ({ groupId: rawGroup, title, description, dueHint, optional }) => ui.store.mutate((d) => {
-      const groupId = rawGroup || null;
+    onSave: ({ title, description }) => ui.store.mutate((d) => {
       if (s) {
-        const cur = d.stages.find((x) => x.id === s.id);
-        if (cur.groupId !== groupId) {
-          cur.order = nextOrder(d.stages.filter((x) => x.goalId === goalId && x.groupId === groupId));
-        }
-        Object.assign(cur, { groupId, title, description, dueHint, optional });
+        Object.assign(d.stages.find((x) => x.id === s.id), { title, description });
         return;
       }
       d.stages.push({
-        id: uid('s'), goalId, groupId, title, description, dueHint, optional,
+        id: uid('s'), goalId, groupId: null, title, description, dueHint: '', optional: false,
         done: false, doneAt: null,
-        order: nextOrder(d.stages.filter((x) => x.goalId === goalId && x.groupId === groupId)),
+        order: nextOrder(d.stages.filter((x) => x.goalId === goalId)),
       });
     }),
   });

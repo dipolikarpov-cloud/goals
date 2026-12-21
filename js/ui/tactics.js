@@ -1,5 +1,7 @@
-// Вкладка «Тактика» (T11, SPEC §6): один экран — просрочка, неделя, календарь месяца, день.
-import { h, getToday } from './dom.js';
+// Вкладка «Тактика»: «День» (дедлайны дня + свои дела), «Неделя» (дедлайны недели), «Месяц» (календарь, расстановка дедлайнов).
+import { h, getToday, keepFocus, menu, confirmDialog } from './dom.js';
+import { uid } from '../ids.js';
+import { openForm } from './goalForm.js';
 import { addDays, addMonthsClamped, startOfWeek, formatMonth, formatShort, relativeLabel } from '../dates.js';
 import { listOccurrences, listOverdue, repeatLabel } from '../recurrence.js';
 import { openTaskForm, openTaskCard, toggleDone } from './taskForm.js';
@@ -61,14 +63,14 @@ function taskRow(ui, state, o, today) {
 
 export function render(container, state, ui) {
   const today = getToday();
-  const t = ui.tactics || (ui.tactics = { mode: 'week', week: startOfWeek(today), anchor: today, day: null, doneOpen: false });
+  const t = ui.tactics || (ui.tactics = { mode: 'day', date: today, week: startOfWeek(today), anchor: today, day: null, doneOpen: false });
   bindOutsideDeselect(ui);
   const row = (o) => taskRow(ui, state, o, today);
   const go = (patch) => { Object.assign(t, patch); ui.rerender(); };
 
   // Переключатель «Неделя / Месяц»: на неделе смотрим дедлайны, в месяце их расставляем.
   const seg = h('div', { class: 'seg', role: 'tablist' },
-    [['week', 'Неделя'], ['month', 'Месяц']].map(([mode, label]) => h('button', {
+    [['day', 'День'], ['week', 'Неделя'], ['month', 'Месяц']].map(([mode, label]) => h('button', {
       role: 'tab', 'aria-selected': String(t.mode === mode), class: t.mode === mode ? 'on' : null,
       onClick: () => go({ mode, day: null }),
     }, label)));
@@ -76,7 +78,10 @@ export function render(container, state, ui) {
   const blocks = [seg];
   let fabDate = today;
 
-  if (t.mode === 'week') {
+  if (t.mode === 'day') {
+    blocks.push(...dayView(ui, state, t, today, row, go));
+    fabDate = null; // «+» на дне — фокус в поле нового дела
+  } else if (t.mode === 'week') {
     // Просрочка — всегда сверху, на любой неделе. В списке недели — только открытые с сегодняшнего дня.
     const overdue = listOverdue(state, today);
     if (overdue.length) {
@@ -122,5 +127,93 @@ export function render(container, state, ui) {
   }
 
   container.replaceChildren(h('div', { class: 'tactics' }, blocks),
-    h('button', { class: 'fab primary', 'aria-label': 'Добавить задачу', onClick: () => openTaskForm(ui, { date: fabDate }) }, '+'));
+    h('button', {
+      class: 'fab primary', 'aria-label': fabDate ? 'Добавить задачу' : 'Добавить дело',
+      onClick: () => (fabDate ? openTaskForm(ui, { date: fabDate }) : document.querySelector('.add-item input')?.focus()),
+    }, '+'));
+}
+
+const dayCaption = (d, today) => (d === today ? 'Сегодня' : d === addDays(today, 1) ? 'Завтра' : d === addDays(today, -1) ? 'Вчера' : '');
+
+/** «День»: дедлайны с недели/месяца на эту дату (с той же галочкой) и свои дела дня. */
+function dayView(ui, state, t, today, row, go) {
+  const d = t.date;
+  const out = [];
+  const cap = dayCaption(d, today);
+  out.push(h('div', { class: 'nav' },
+    h('button', { class: 'icon', 'aria-label': 'Предыдущий день', onClick: () => go({ date: addDays(d, -1) }) }, '‹'),
+    h('strong', { class: 'plabel wk', 'aria-live': 'polite' }, cap ? `${cap}, ${formatShort(d)}` : dayTitle(d)),
+    h('button', { class: 'icon', 'aria-label': 'Следующий день', onClick: () => go({ date: addDays(d, 1) }) }, '›'),
+    h('button', { disabled: d === today, onClick: () => go({ date: today }) }, 'Сегодня')));
+
+  // Просроченные дедлайны — только на сегодняшнем дне.
+  if (d === today) {
+    const overdue = listOverdue(state, today);
+    if (overdue.length) out.push(h('section', { class: 'tpanel' }, h('h2', { class: 'danger' }, `Просрочено (${overdue.length})`), overdue.map(deadlineRow(state, row))));
+  }
+  const deadlines = listOccurrences(state, d, d);
+  if (deadlines.length) {
+    out.push(h('section', { class: 'tpanel' }, h('h2', {}, 'Дедлайны'), deadlines.map(deadlineRow(state, row))));
+  }
+
+  const items = state.dayItems.filter((x) => x.date === d)
+    .sort((a, b) => (a.done - b.done) || (a.order - b.order));
+  const input = h('input', {
+    type: 'text', placeholder: 'Новое дело…', enterkeyhint: 'done', 'data-fk': 'dayitem-new', 'aria-label': 'Новое дело',
+    onKeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } },
+  });
+  const add = () => {
+    const title = input.value.trim();
+    if (!title) return;
+    keepFocus(() => ui.store.mutate((s) => {
+      const order = s.dayItems.filter((x) => x.date === d).reduce((m, x) => Math.max(m, x.order + 1), 0);
+      s.dayItems.push({ id: uid('d'), date: d, title, done: false, doneAt: null, order });
+    }));
+  };
+  out.push(h('section', { class: 'tpanel' },
+    h('h2', {}, 'Дела на день'),
+    items.length ? items.map((x) => dayItemRow(ui, x, today)) : null,
+    h('div', { class: 'add-item' }, input, h('button', { class: 'primary', 'aria-label': 'Добавить дело', onClick: add }, '＋'))));
+  return out;
+}
+
+/** Строка дедлайна на «Дне»: та же строка задачи (та же галочка), с цветной меткой области и плашкой «Дедлайн». */
+function deadlineRow(state, row) {
+  return (o) => {
+    const el = row(o);
+    const task = state.tasks.find((x) => x.id === o.taskId);
+    el.classList.add('is-deadline');
+    el.style.setProperty('--c', areaColor(state.areas.find((a) => a.id === task?.areaId)));
+    el.querySelector('.task-main')?.prepend(h('span', { class: 'dl-tag' }, 'Дедлайн'));
+    return el;
+  };
+}
+
+function dayItemRow(ui, x, today) {
+  const set = (fn) => keepFocus(() => ui.store.mutate((s) => fn(s.dayItems.find((i) => i.id === x.id), s)));
+  const rename = () => openForm({
+    title: 'Изменить дело', values: { title: x.title },
+    fields: [{ name: 'title', label: 'Дело', required: true }],
+    onSave: ({ title }) => set((i) => { i.title = title; }),
+  });
+  const next = addDays(x.date, 1);
+  return h('div', { class: 'task dayitem' + (x.done ? ' is-done' : '') },
+    h('span', { class: 'cbwrap' }, h('input', {
+      type: 'checkbox', checked: x.done, 'data-fk': 'di:' + x.id,
+      'aria-label': (x.done ? 'Вернуть: ' : 'Сделано: ') + x.title,
+      onChange: (e) => set((i) => { i.done = e.target.checked; i.doneAt = i.done ? new Date().toISOString() : null; }),
+    })),
+    h('div', { class: 'task-main' }, h('button', { class: 'task-title', onClick: rename }, x.title)),
+    menu('di:' + x.id, [
+      ['Изменить', rename],
+      [next === addDays(today, 1) ? 'Перенести на завтра' : 'Перенести на следующий день', () => set((i, s) => {
+        i.date = next; i.done = false; i.doneAt = null;
+        i.order = s.dayItems.filter((y) => y.date === next).reduce((m, y) => Math.max(m, y.order + 1), 0);
+      })],
+      ['Удалить', async () => {
+        if (await confirmDialog(`Удалить «${x.title}»?`, { danger: true, okLabel: 'Удалить' })) {
+          ui.store.mutate((s) => { s.dayItems = s.dayItems.filter((i) => i.id !== x.id); });
+        }
+      }, true],
+    ]));
 }

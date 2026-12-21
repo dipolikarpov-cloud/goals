@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export function emptyState() {
   return {
@@ -7,6 +7,7 @@ export function emptyState() {
     settings: { appTitle: 'Цели', incomeBasis: null },
     areas: [], goals: [], stages: [], incomes: [], tasks: [],
     occurrences: {},
+    dayItems: [],
   };
 }
 
@@ -83,6 +84,8 @@ const STAGE = {
   optional: ['b', false], done: ['b', false], doneAt: ['s?', null], order: ['i', 0],
 };
 const INCOME = { id: ['s'], goalId: ['s'], date: ['d'], amount: ['n'], source: [SOURCES, 'other'], note: ['s', ''] };
+// Дело дня: простой пункт плана на конкретную дату (вкладка «День»), без области, повторов и этапов.
+const DAY_ITEM = { id: ['s'], date: ['d'], title: ['s'], done: ['b', false], doneAt: ['s?', null], order: ['i', 0] };
 const TASK = {
   id: ['s'], title: ['s'], areaId: ['s?', null], goalId: ['s?', null], stageId: ['s?', null], note: ['s', ''],
   start: ['d'], repeat: [['none', 'weekly', 'biweekly', 'monthly'], 'none'],
@@ -163,6 +166,8 @@ export function validate(obj) {
     incomes: list(obj.incomes, 'incomes', (x, w) => clean(x, INCOME, w)),
     tasks: list(obj.tasks, 'tasks', cleanTask),
     occurrences,
+    // До v7 списка не было.
+    dayItems: list(obj.dayItems ?? [], 'dayItems', (x, w) => clean(x, DAY_ITEM, w)),
   };
 }
 
@@ -181,6 +186,8 @@ const MIGRATIONS = {
   // v4 → v5: исходным областям были назначены цвета по смыслу; данные этой версии уже перенесены, шаг пустой.
   4: (o) => ({ ...o, schemaVersion: 5 }),
   5: v5to6,
+  // v6 → v7: дела дня (dayItems); validate уже подставил пустой список.
+  6: (o) => ({ ...o, schemaVersion: 7 }),
 };
 
 // v5 → v6: цель — только название, описание (поле outcome) и этапы с описанием.

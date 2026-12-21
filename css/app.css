@@ -273,3 +273,10 @@ table.metrics td{min-width:104px}
 .lock-forgot{margin-top:18px;background:none;border:0;box-shadow:none;color:var(--accent);font-weight:600}
 @media (prefers-reduced-motion:reduce){.lock-dots.shake{animation:none}}
 .plabel.wk{text-transform:none}
+/* «День»: дедлайн с недели/месяца — цветная полоса области и плашка; свои дела — строка с полем ввода */
+.task.is-deadline{box-shadow:inset 4px 0 0 var(--c)}
+.dl-tag{display:inline-block;margin-bottom:2px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.task.dayitem .task-main{display:flex;align-items:center}
+.add-item{display:flex;gap:8px;margin-top:8px}
+.add-item input{flex:1;min-width:0}
+.add-item button{flex:0 0 48px;min-width:48px;padding:0;font-size:22px}

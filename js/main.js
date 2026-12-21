@@ -7,7 +7,7 @@ import * as settings from './ui/settings.js';
 import * as lock from './ui/lock.js';
 
 // Должна совпадать с VERSION в sw.js при каждом релизе.
-export const APP_VERSION = '0.18.0';
+export const APP_VERSION = '0.19.0';
 
 const TAB_KEY = 'goals.ui.tab';
 const VIEWS = { strategy, tactics, settings };

@@ -73,7 +73,7 @@ test('миграция v1 → v2: target сбрасывается, у задач
     tasks: [{ id: 't_1', title: 'Задача A', areaId: null, goalId: 'g_1', stageId: null, note: '', start: '2027-01-31', repeat: 'none', monthDay: null, endIndex: null, target: 40, unit: 'задач', createdAt: '' }],
   };
   const v2 = migrate(validate(v1));
-  assert.equal(v2.schemaVersion, 6);
+  assert.equal(v2.schemaVersion, 7);
   assert.equal(v2.goals[0].icon, '');
   assert.equal(v2.tasks[0].target, null);
   assert.deepEqual(v2.tasks[0].subtasks, []);
@@ -109,7 +109,7 @@ test('миграция v3 → v4: областям без цвета — пал�
   ] };
   const v4 = migrate(v3);
   const c = Object.fromEntries(v4.areas.map((a) => [a.id, a.color]));
-  assert.equal(v4.schemaVersion, 6);
+  assert.equal(v4.schemaVersion, 7);
   assert.equal(c.a2, AREA_COLORS[0]);
   assert.equal(c.a1, AREA_COLORS[1]);
   assert.equal(c.a3, '#123456');
@@ -131,10 +131,22 @@ test('миграция v5 → v6: цель — только описание и 
     stages: [st('s_irw0n527ed', 'g_elhxg61ag9', 5), st('s_03l7gerp1j', 'g_elhxg61ag9', 1), st('s_mine000001', 'g_elhxg61ag9', 7)] };
   const v6 = migrate(v5);
   const g = v6.goals[0];
-  assert.equal(v6.schemaVersion, 6);
+  assert.equal(v6.schemaVersion, 7);
   assert.equal(g.outcome, 'описание');
   assert.deepEqual([g.criterion, g.min, g.max, g.note, g.status, g.groups.length, g.metrics], ['', '', '', '', 'active', 0, null]);
   assert.deepEqual(v6.stages.map((s) => s.id), ['s_irw0n527ed', 's_mine000001']);
   assert.equal(v6.stages[0].order, 3);
   assert.ok(v6.stages.every((s) => s.groupId === null && s.dueHint === '' && s.optional === false));
+});
+
+test('v7: dayItems — пустой список у старых данных, битое дело дня отклоняется', async () => {
+  const { migrate, validate, emptyState } = await import('../js/schema.js');
+  const old = { ...emptyState(), schemaVersion: 6 };
+  delete old.dayItems;
+  const v7 = migrate(validate(old));
+  assert.equal(v7.schemaVersion, 7);
+  assert.deepEqual(v7.dayItems, []);
+  const ok = validate({ ...emptyState(), dayItems: [{ id: 'd_1', date: '2026-12-22', title: 'Сходить в зал' }] });
+  assert.deepEqual(ok.dayItems[0], { id: 'd_1', date: '2026-12-22', title: 'Сходить в зал', done: false, doneAt: null, order: 0 });
+  assert.throws(() => validate({ ...emptyState(), dayItems: [{ id: 'd_2', date: 'завтра', title: 'x' }] }));
 });

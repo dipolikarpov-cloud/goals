@@ -137,10 +137,9 @@ export function goalCard(state, goal, ui, pos = {}) {
       ui.rerender();
     }),
   },
-  h('span', { class: 'goal-icon', 'aria-hidden': 'true' }, goal.icon || '🎯'),
+  h('span', { class: 'goal-num', 'aria-hidden': 'true' }, String(pos.index + 1)),
   h('span', { class: 'goal-text' },
     h('span', { class: 'goal-title' }, goal.title),
-    goal.outcome ? h('span', { class: 'goal-outcome' }, goal.outcome) : null,
     goal.status !== 'active' ? h('span', { class: 'chip s-' + goal.status }, STATUS_LABELS[goal.status]) : null),
   ring(p.done, p.total));
 

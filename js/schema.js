@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export function emptyState() {
   return {
@@ -159,7 +159,24 @@ export function validate(obj) {
 // больше не ведутся в UI, поэтому target сбрасывается.
 const MIGRATIONS = {
   1: (o) => ({ ...o, schemaVersion: 2, tasks: o.tasks.map((t) => ({ ...t, target: null })) }),
+  2: v2to3,
 };
+
+// v2 → v3: цели нумеруются вместо иконок; короткие названия и новый порядок исходных целей.
+// Переименование — только если пользователь не менял название; порядок — только если все исходные цели на месте.
+const V3_TITLES = {
+  'Найти девушку и построить отношения': 'Найти девушку',
+  'Заработать 1,5 млн ₽ за 2027 год': 'Заработать 1,5 млн ₽',
+};
+const V3_ORDER = ['g_iesjnrf4nr', 'g_l532jqaifv', 'g_se5alcg39c', 'g_elhxg61ag9', 'g_hwveulnu6a', 'g_csgj0jy18z'];
+function v2to3(o) {
+  const goals = o.goals.map((g) => ({ ...g, icon: '', title: V3_TITLES[g.title] ?? g.title }));
+  if (V3_ORDER.every((id) => goals.some((g) => g.id === id))) {
+    const rest = goals.filter((g) => !V3_ORDER.includes(g.id)).sort((a, b) => a.order - b.order);
+    [...V3_ORDER.map((id) => goals.find((g) => g.id === id)), ...rest].forEach((g, i) => { g.order = i; });
+  }
+  return { ...o, schemaVersion: 3, goals };
+}
 
 export function migrate(obj) {
   let cur = obj;

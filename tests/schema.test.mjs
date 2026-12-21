@@ -73,7 +73,7 @@ test('миграция v1 → v2: target сбрасывается, у задач
     tasks: [{ id: 't_1', title: 'Задача A', areaId: null, goalId: 'g_1', stageId: null, note: '', start: '2027-01-31', repeat: 'none', monthDay: null, endIndex: null, target: 40, unit: 'задач', createdAt: '' }],
   };
   const v2 = migrate(validate(v1));
-  assert.equal(v2.schemaVersion, 2);
+  assert.equal(v2.schemaVersion, 3);
   assert.equal(v2.goals[0].icon, '');
   assert.equal(v2.tasks[0].target, null);
   assert.deepEqual(v2.tasks[0].subtasks, []);
@@ -88,4 +88,16 @@ test('validate принимает подзадачи и отметки; биты
   assert.deepEqual(v.tasks[0].subtasks, [{ id: 'st_1', title: 'Глава 1' }]);
   assert.deepEqual(v.occurrences['t_1#0'].subDone, ['st_1']);
   assert.throws(() => validate({ ...s, occurrences: { 't_1#0': { subDone: 'st_1' } } }), /subDone/);
+});
+
+test('миграция v2 → v3: короткие названия, новый порядок, без иконок; изменённое название не трогается', async () => {
+  const { migrate, emptyState } = await import('../js/schema.js');
+  const ids = ['g_elhxg61ag9', 'g_iesjnrf4nr', 'g_l532jqaifv', 'g_se5alcg39c', 'g_hwveulnu6a', 'g_csgj0jy18z'];
+  const titles = ['Найти девушку и построить отношения', 'Заработать 1,5 млн ₽ за 2027 год', 'C', 'D', 'E', 'Своё название'];
+  const v2 = { ...emptyState(), schemaVersion: 2, goals: ids.map((id, i) => ({ id, title: titles[i], icon: '🎯', order: i })) };
+  const v3 = migrate(v2);
+  const sorted = [...v3.goals].sort((a, b) => a.order - b.order);
+  assert.equal(v3.schemaVersion, 3);
+  assert.deepEqual(sorted.map((g) => g.title), ['Заработать 1,5 млн ₽', 'C', 'D', 'Найти девушку', 'E', 'Своё название']);
+  assert.ok(v3.goals.every((g) => g.icon === ''));
 });

@@ -7,7 +7,7 @@ export function render(container, state, ui) {
   if (!ui.expanded) ui.expanded = new Set();
   const goals = goalsSorted(state);
   const list = goals.length
-    ? goals.map((g, i) => goalCard(state, g, ui, { first: i === 0, last: i === goals.length - 1 }))
+    ? goals.map((g, i) => goalCard(state, g, ui, { index: i, first: i === 0, last: i === goals.length - 1 }))
     : h('p', { class: 'empty' }, '🌱 Целей пока нет. Добавьте первую — с неё всё начнётся');
   container.replaceChildren(
     ...(Array.isArray(list) ? list : [list]), // replaceChildren не принимает массив как узел

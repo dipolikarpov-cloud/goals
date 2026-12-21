@@ -6,7 +6,7 @@ import * as tactics from './ui/tactics.js';
 import * as settings from './ui/settings.js';
 
 // Должна совпадать с VERSION в sw.js при каждом релизе.
-export const APP_VERSION = '0.13.0';
+export const APP_VERSION = '0.14.0';
 
 const TAB_KEY = 'goals.ui.tab';
 const VIEWS = { strategy, tactics, settings };
@@ -84,6 +84,9 @@ function renderAll() {
 }
 
 store.subscribe(renderAll);
+// iOS Safari отдаёт click по пустому месту в document, только если у контейнера есть свой обработчик клика.
+// Нужно для закрытия меню «⋯» и снятия выбора дня тапом мимо.
+for (const id of ['header', 'view']) document.getElementById(id)?.addEventListener('click', () => {});
 sync.subscribe(renderHeader);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.syncNow(); });
 renderAll();

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "updatedAt": "2026-12-20T00:00:00.000Z",
   "settings": {
     "appTitle": "Цели",
@@ -9,48 +9,56 @@
     {
       "id": "a_azd34yjkus",
       "name": "Диплом",
+      "color": "#3E7CB1",
       "archived": false,
       "order": 0
     },
     {
       "id": "a_4awlwpas6h",
       "name": "Подготовка к МГУ",
+      "color": "#E08A1E",
       "archived": false,
       "order": 1
     },
     {
       "id": "a_554mblbk58",
       "name": "Зал и питание",
+      "color": "#2E9E6E",
       "archived": false,
       "order": 2
     },
     {
       "id": "a_zminic93bk",
       "name": "Текущая учёба",
+      "color": "#8E5CC2",
       "archived": false,
       "order": 3
     },
     {
       "id": "a_8j01immwou",
       "name": "Основная работа",
+      "color": "#D6578F",
       "archived": false,
       "order": 4
     },
     {
       "id": "a_05dbrzyuc4",
       "name": "Вайбкодинг и фриланс",
+      "color": "#1F9AA6",
       "archived": false,
       "order": 5
     },
     {
       "id": "a_h1lvx55107",
       "name": "Знакомства и отношения",
+      "color": "#A0782D",
       "archived": false,
       "order": 6
     },
     {
       "id": "a_1z4qua7rk0",
       "name": "Друзья",
+      "color": "#6C7A89",
       "archived": false,
       "order": 7
     }

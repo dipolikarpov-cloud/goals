@@ -3,6 +3,7 @@ import { h, openDialog, confirmDialog, getToday } from './dom.js';
 import { openForm } from './goalForm.js';
 import { formatShort, relativeLabel } from '../dates.js';
 import { uid } from '../ids.js';
+import { nextAreaColor } from '../schema.js';
 import {
   parseKey, occurrence, repeatLabel, createTask, updateTaskFields, setDone, setSubDone,
   moveOne, moveFuture, deleteFuture, deleteSeries, deleteOne,
@@ -127,7 +128,7 @@ export function openTaskForm(ui, { key = null, date = null } = {}) {
         const id = uid('a');
         ui.store.mutate((d) => {
           const order = d.areas.filter((a) => !a.archived).reduce((m, a) => Math.max(m, a.order + 1), 0);
-          d.areas.push({ id, name, archived: false, order });
+          d.areas.push({ id, name, color: nextAreaColor(d.areas), archived: false, order });
         });
         area.insertBefore(h('option', { value: id }, name), area.querySelector(`option[value="${NEW_AREA}"]`));
         area.value = id;

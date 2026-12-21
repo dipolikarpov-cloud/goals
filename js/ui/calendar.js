@@ -1,6 +1,7 @@
-// Календарная сетка месяца на вкладке «Тактика» (SPEC §6, T11: день всегда выбран).
+// Календарная сетка месяца на вкладке «Тактика» (SPEC §6): день можно выбрать и снять выбор.
 import { h, plural } from './dom.js';
 import { monthGrid } from '../dates.js';
+import { areaColor } from '../schema.js';
 import { listOccurrences, listOverdue } from '../recurrence.js';
 
 const MON_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -21,7 +22,7 @@ export function dayTitle(d) {
 }
 
 /**
- * Сетка месяца. t — ui.tactics: { anchor, day }. Тап по дню выбирает его (день всегда выбран).
+ * Сетка месяца. t — ui.tactics: { anchor, day|null }. Тап по дню выбирает его, повторный — снимает выбор.
  * Тап по дню соседнего месяца переходит к его месяцу и выбирает его.
  */
 export function calendarGrid(state, ui, t, today) {
@@ -30,38 +31,65 @@ export function calendarGrid(state, ui, t, today) {
   const from = weeks[0][0];
   const to = weeks[weeks.length - 1][6];
   const occs = listOccurrences(state, from, to);
-  const counts = new Map();
-  for (const o of occs) counts.set(o.due, (counts.get(o.due) || 0) + 1);
+  const tasks = new Map(state.tasks.map((x) => [x.id, x]));
+  const areas = new Map(state.areas.map((a) => [a.id, a]));
+  const areaOrder = (task) => areas.get(task.areaId)?.order ?? 1e9;
+  // По дню: разовые дедлайны (открытые и выполненные) и повторы — по задачам, в порядке областей.
+  const byDay = new Map();
+  for (const o of occs) {
+    const task = tasks.get(o.taskId);
+    if (!task) continue;
+    const e = byDay.get(o.due) || { open: [], done: [], repeat: [] };
+    if (task.repeat !== 'none') e.repeat.push(task);
+    else (o.done ? e.done : e.open).push(task);
+    byDay.set(o.due, e);
+  }
+  const colorsOf = (list) => [...new Set([...list].sort((a, b) => areaOrder(a) - areaOrder(b))
+    .map((task) => areaColor(areas.get(task.areaId))))];
   const overdueDays = new Set(listOverdue(state, today).map((o) => o.due));
 
+  // Повторный тап по выбранному дню снимает выбор.
   const onDay = (d) => () => {
     const [dy, dm] = parts(d);
     if (dm !== m || dy !== y) t.anchor = d;
-    t.day = d;
+    t.day = t.day === d ? null : d;
     ui.rerender();
   };
+  const withColor = (el, c) => { el.style.setProperty('--c', c); return el; };
 
   const cells = [];
   for (const wk of weeks) {
     for (const d of wk) {
       const [dy, dm, dd] = parts(d);
       const inMonth = dm === m && dy === y;
-      const n = counts.get(d) || 0;
+      const e = byDay.get(d) || { open: [], done: [], repeat: [] };
+      const n = e.open.length + e.done.length + e.repeat.length;
+      const openColors = colorsOf(e.open);
+      const doneColors = colorsOf(e.done);
       const classes = ['day'];
       if (!inMonth) classes.push('other');
       if (d === today) classes.push('today');
       if (overdueDays.has(d)) classes.push('over');
       if (t.day === d) classes.push('picked');
-      const dots = Math.min(n, 3);
-      const label = `${dayLabel(d)}${n ? `, ${n} ${plural(n, 'задача', 'задачи', 'задач')}` : ''}`;
-      cells.push(h('button', {
+      if (openColors.length) classes.push('deadline');
+      else if (doneColors.length) classes.push('deadline-done');
+      const label = `${dayLabel(d)}${n ? `, ${n} ${plural(n, 'задача', 'задачи', 'задач')}` : ''}`
+        + (e.open.length ? `, дедлайнов: ${e.open.length}` : '');
+      const cell = h('button', {
         class: classes.join(' '), 'aria-label': label, 'aria-pressed': t.day === d,
         onClick: onDay(d),
       },
       h('span', { class: 'dnum' }, String(dd)),
+      // Повторы — неявно: маленькие точки цвета области.
       h('span', { class: 'dots', 'aria-hidden': 'true' },
-        Array.from({ length: dots }, () => h('i', {})),
-        n > 3 ? h('b', {}, '+') : null)));
+        colorsOf(e.repeat).slice(0, 3).map((c) => withColor(h('i', {}), c))),
+      // Несколько областей в разовых дедлайнах дня — полоски их цветов внизу ячейки.
+      openColors.length > 1
+        ? h('span', { class: 'stripes', 'aria-hidden': 'true' }, openColors.slice(0, 4).map((c) => withColor(h('i', {}), c)))
+        : null);
+      const main = openColors[0] || doneColors[0];
+      if (main) cell.style.setProperty('--c', main);
+      cells.push(cell);
     }
   }
   return h('div', { class: 'calendar' },

@@ -106,10 +106,27 @@ export function keepFocus(fn) {
 
 /** Меню «⋯» на <details>: работает с клавиатуры без JS-логики. items: [подпись, действие, опасное?] */
 export function menu(key, items) {
-  return h('details', { class: 'menu' },
-    h('summary', { 'aria-label': 'Действия', 'data-fk': 'menu:' + key }, '⋯'),
-    h('div', { class: 'items' }, items.map(([label, fn, danger]) =>
-      h('button', { class: danger ? 'danger' : null, 'data-fk': key + ':' + label, onClick: fn }, label))));
+  const el = h('details', {
+    class: 'menu',
+    onToggle: () => { if (el.open) closeMenus(el); },
+  },
+  h('summary', { 'aria-label': 'Действия', 'data-fk': 'menu:' + key }, '⋯'),
+  h('div', { class: 'items' }, items.map(([label, fn, danger]) =>
+    h('button', { class: danger ? 'danger' : null, 'data-fk': key + ':' + label, onClick: (e) => { el.open = false; fn(e); } }, label))));
+  return el;
+}
+
+/** Закрывает все открытые меню «⋯», кроме except. */
+export function closeMenus(except = null) {
+  document.querySelectorAll('details.menu[open]').forEach((m) => { if (m !== except) m.open = false; });
+}
+
+if (typeof document !== 'undefined') {
+  // Тап мимо открытого меню закрывает его. Тап по «⋯» другого меню закрывает первое и открывает второе.
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll('details.menu[open]').forEach((m) => { if (!m.contains(e.target)) m.open = false; });
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(); });
 }
 
 const moneyFmt = new Intl.NumberFormat('ru-RU');

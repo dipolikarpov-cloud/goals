@@ -4,9 +4,23 @@ import { addDays, addMonthsClamped, startOfWeek, formatMonth, formatShort, relat
 import { listOccurrences, listOverdue, repeatLabel } from '../recurrence.js';
 import { openTaskForm, openTaskCard, toggleDone } from './taskForm.js';
 import { calendarGrid, dayLabel, dayTitle } from './calendar.js';
+import { areaColor } from '../schema.js';
+
+// Тап в любое место, кроме календаря, списка выбранного дня, «+» и окон, снимает выбор дня.
+let outsideBound = false;
+function bindOutsideDeselect(ui) {
+  if (outsideBound) return;
+  outsideBound = true;
+  document.addEventListener('click', (e) => {
+    const t = ui.tactics;
+    if (!t?.day || !document.querySelector('.tactics')) return;
+    if (e.target.closest?.('.cal-grid, .day-panel, dialog, .fab')) return;
+    t.day = null;
+    ui.rerender();
+  });
+}
 
 const MON_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-const pad = (n) => String(n).padStart(2, '0');
 const parts = (d) => d.split('-').map(Number);
 
 /** «12–18 января», «28 января – 3 февраля» (с годом, если не текущий). */
@@ -33,11 +47,13 @@ function taskRow(ui, state, o, today) {
   const rel = relativeLabel(o.due, today, o.done);
   const pillCls = o.done ? 'pill ok' : overdue ? 'pill bad' : o.due === today ? 'pill hot' : 'pill';
   const meta = [area?.name, formatShort(o.due), task.repeat !== 'none' ? '🔁 ' + repeatLabel(task) : null].filter(Boolean).join(' · ');
+  const areaDot = area ? h('i', { class: 'adot', 'aria-hidden': 'true' }) : null;
+  if (areaDot) areaDot.style.setProperty('--c', areaColor(area));
   return h('div', { class: 'task' + (o.done ? ' is-done' : ''), onClick: (e) => { if (!e.target.closest('input,button')) openTaskCard(ui, o.key); } },
     h('span', { class: 'cbwrap' }, cb),
     h('div', { class: 'task-main' },
       h('button', { class: 'task-title', onClick: () => openTaskCard(ui, o.key) }, task.title),
-      h('div', { class: 'task-meta' }, meta)),
+      h('div', { class: 'task-meta' }, areaDot, meta)),
     h('div', { class: 'task-side' },
       h('span', { class: pillCls }, rel),
       task.subtasks.length ? h('span', { class: 'subcount' }, `${subDone}/${task.subtasks.length}`) : null));
@@ -45,7 +61,8 @@ function taskRow(ui, state, o, today) {
 
 export function render(container, state, ui) {
   const today = getToday();
-  const t = ui.tactics || (ui.tactics = { anchor: today, day: today, doneOpen: false });
+  const t = ui.tactics || (ui.tactics = { anchor: today, day: null, doneOpen: false });
+  bindOutsideDeselect(ui);
   const row = (o) => taskRow(ui, state, o, today);
 
   // неделя Пн–Вс; просроченные показаны выше, здесь только открытые с сегодняшнего дня
@@ -59,17 +76,16 @@ export function render(container, state, ui) {
   const [y, m] = parts(t.anchor);
   const shift = (dir) => {
     t.anchor = addMonthsClamped(t.anchor, dir);
-    const [ny, nm] = parts(t.anchor);
-    t.day = today.slice(0, 7) === `${ny}-${pad(nm)}` ? today : `${ny}-${pad(nm)}-01`;
+    t.day = null;
     ui.rerender();
   };
   const monthNav = h('div', { class: 'nav' },
     h('button', { class: 'icon', 'aria-label': 'Предыдущий месяц', onClick: () => shift(-1) }, '‹'),
     h('strong', { class: 'plabel', 'aria-live': 'polite' }, formatMonth(y, m)),
     h('button', { class: 'icon', 'aria-label': 'Следующий месяц', onClick: () => shift(1) }, '›'),
-    h('button', { onClick: () => { t.anchor = today; t.day = today; ui.rerender(); } }, 'Сегодня'));
+    h('button', { onClick: () => { t.anchor = today; t.day = null; ui.rerender(); } }, 'Сегодня'));
 
-  const dayList = listOccurrences(state, t.day, t.day);
+  const dayList = t.day ? listOccurrences(state, t.day, t.day) : [];
 
   const blocks = [];
   if (overdue.length) {
@@ -83,11 +99,13 @@ export function render(container, state, ui) {
       class: 'donebox', open: t.doneOpen, onToggle: (e) => { t.doneOpen = e.target.open; },
     }, h('summary', {}, `Выполнено (${weekDone.length})`), weekDone.map(row)) : null));
   blocks.push(h('section', { class: 'tpanel cardlike' }, monthNav, calendarGrid(state, ui, t, today)));
-  blocks.push(h('section', { class: 'tpanel' },
-    h('h2', {}, dayTitle(t.day)),
-    dayList.length ? dayList.map(row) : h('p', { class: 'empty' }, '🍃 На этот день задач нет'),
-    h('button', { class: 'primary', onClick: () => openTaskForm(ui, { date: t.day }) }, `＋ Дедлайн на ${dayLabel(t.day)}`)));
+  if (t.day) {
+    blocks.push(h('section', { class: 'tpanel day-panel' },
+      h('h2', {}, dayTitle(t.day)),
+      dayList.length ? dayList.map(row) : h('p', { class: 'empty' }, '🍃 На этот день задач нет'),
+      h('button', { class: 'primary', onClick: () => openTaskForm(ui, { date: t.day }) }, `＋ Дедлайн на ${dayLabel(t.day)}`)));
+  }
 
   container.replaceChildren(h('div', { class: 'tactics' }, blocks),
-    h('button', { class: 'fab primary', 'aria-label': 'Добавить задачу', onClick: () => openTaskForm(ui, { date: t.day }) }, '+'));
+    h('button', { class: 'fab primary', 'aria-label': 'Добавить задачу', onClick: () => openTaskForm(ui, { date: t.day || today }) }, '+'));
 }

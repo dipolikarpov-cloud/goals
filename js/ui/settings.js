@@ -2,6 +2,7 @@ import { h, menu, confirmDialog, toast } from './dom.js';
 import { openForm } from './goalForm.js';
 import { moveItem } from '../selectors.js';
 import { uid } from '../ids.js';
+import { areaColor, nextAreaColor } from '../schema.js';
 import { exportBackup, pickBackupFile, parseBackup, importConfirmText } from '../io/backup.js';
 
 const BASIS_OPTIONS = [['', 'Не выбрано'], ['net', 'На руки'], ['gross', 'До налогов']];
@@ -16,7 +17,7 @@ function openAreaForm(ui, area = null) {
     values: { name: area?.name ?? '' },
     onSave: ({ name }) => ui.store.mutate((d) => {
       if (area) byId(d.areas, area.id).name = name;
-      else d.areas.push({ id: uid('a'), name, archived: false, order: nextOrder(d.areas.filter((a) => !a.archived)) });
+      else d.areas.push({ id: uid('a'), name, color: nextAreaColor(d.areas), archived: false, order: nextOrder(d.areas.filter((a) => !a.archived)) });
     }),
   });
 }
@@ -49,7 +50,13 @@ function areaRow(ui, state, area, siblingsOf, archived) {
   const arrows = archived ? null : h('span', { class: 'arrows' },
     h('button', { class: 'icon', 'aria-label': 'Выше: ' + area.name, onClick: () => ui.store.mutate((d) => moveItem(siblingsOf(d), area.id, -1)) }, '↑'),
     h('button', { class: 'icon', 'aria-label': 'Ниже: ' + area.name, onClick: () => ui.store.mutate((d) => moveItem(siblingsOf(d), area.id, 1)) }, '↓'));
+  // Нативный выбор цвета, оформленный кружком: на iPhone открывает системную палитру.
+  const swatch = h('input', {
+    type: 'color', class: 'swatch', value: areaColor(area), 'aria-label': 'Цвет области ' + area.name,
+    onChange: (e) => ui.store.mutate((d) => { byId(d.areas, area.id).color = e.target.value; }),
+  });
   return h('div', { class: 'area-row' },
+    swatch,
     h('span', { class: 'grow' + (archived ? ' muted' : '') }, area.name),
     arrows,
     menu('area:' + area.id, items));

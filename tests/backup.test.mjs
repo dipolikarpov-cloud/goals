@@ -6,7 +6,7 @@ import { backupJSON, parseBackup, summarize, importConfirmText } from '../js/io/
 // Данные нейтральные: «Цель A», без личных сумм и имён.
 function sampleState() {
   const s = emptyState();
-  s.areas.push({ id: 'a_1', name: 'Область A', archived: false, order: 0 });
+  s.areas.push({ id: 'a_1', name: 'Область A', color: '#3E7CB1', archived: false, order: 0 });
   s.goals.push({
     id: 'g_1', title: 'Цель A', icon: '', outcome: '', criterion: '', min: '', max: '', note: '', resultNote: '',
     status: 'active', order: 0, groups: [{ id: 'sg_1', title: 'Направление 1', order: 0 }],

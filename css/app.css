@@ -213,18 +213,11 @@ table.metrics td{min-width:104px}
 .cal-head,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
 .cal-head span{text-align:center;font-size:12px;font-weight:600;color:var(--muted);padding:4px 0}
 .cal-head span:nth-child(n+6){opacity:.65}
-.day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;width:100%;min-width:0;min-height:48px;padding:4px 0;border:0;border-radius:50%;background:none;color:var(--text);aspect-ratio:1;max-height:52px;margin:0 auto}
+.day{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;width:100%;min-width:0;min-height:48px;padding:4px 0;border:0;border-radius:50%;background:none;color:var(--text);aspect-ratio:1;max-height:52px;margin:0 auto}
 .day:nth-child(7n),.day:nth-child(7n-1){color:var(--muted)}
 .day.other{opacity:.35}
-.day.today{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
-.day.picked{background:var(--accent);color:var(--on-accent);box-shadow:none}
-.day.over .dnum{color:var(--danger)}
-.day.picked.over .dnum{color:var(--on-accent)}
 .dnum{font-size:15px;font-weight:600;line-height:1.3}
 .dots{display:flex;align-items:center;gap:2px;height:8px;margin-top:0}
-.dots i{display:block;width:5px;height:5px;border-radius:50%;background:var(--accent)}
-.day.over .dots i{background:var(--danger)}
-.day.picked .dots i{background:var(--on-accent)}
 .dots b{font-size:10px;line-height:1}
 
 /* настройки, прочее */
@@ -237,3 +230,22 @@ table.metrics td{min-width:104px}
 }
 .goal-footer{display:flex;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .goal-footer button{flex:1}
+
+/* Календарь: разовые дедлайны — заливка цветом области, повторы — точки, выбор — кольцо */
+.day.today{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent);font-weight:700}
+.day.deadline{background:var(--c);color:#fff;font-weight:700;box-shadow:0 2px 6px color-mix(in srgb,var(--c) 45%,transparent)}
+.day.deadline.today{box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),0 2px 6px color-mix(in srgb,var(--c) 45%,transparent)}
+.day.deadline-done{background:color-mix(in srgb,var(--c) 18%,transparent)}
+.day.picked{outline:2.5px solid var(--text);outline-offset:2px}
+.day.over::after{content:"";position:absolute;top:3px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px var(--card)}
+.dots i{display:block;width:5px;height:5px;border-radius:50%;background:var(--c,var(--muted));opacity:.75}
+.day.deadline .dots i{background:#fff;opacity:.9}
+.stripes{position:absolute;left:22%;right:22%;bottom:5px;display:flex;gap:2px;height:4px}
+.stripes i{flex:1;border-radius:2px;background:var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.9)}
+/* Цвет области: кружок в настройках и точка в строке задачи */
+.swatch{flex:0 0 auto;width:28px;height:28px;min-height:28px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+.swatch::-webkit-color-swatch-wrapper{padding:0}
+.swatch::-webkit-color-swatch{border:0;border-radius:50%}
+.swatch::-moz-color-swatch{border:0;border-radius:50%}
+.adot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--c);vertical-align:1px}
+.area-row .swatch{margin-right:8px}

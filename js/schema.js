@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export function emptyState() {
   return {
@@ -59,7 +59,19 @@ function list(arr, where, fn) {
 const STATUSES = ['active', 'done', 'partial', 'postponed'];
 const SOURCES = ['salary', 'bonus', 'freelance', 'other'];
 
-const AREA = { id: ['s'], name: ['s'], archived: ['b', false], order: ['i', 0] };
+const AREA = { id: ['s'], name: ['s'], color: ['s', ''], archived: ['b', false], order: ['i', 0] };
+
+// Цвета областей по умолчанию: различимы между собой, на светлом и тёмном фоне, не похожи на красный цвет просрочки.
+export const AREA_COLORS = ['#3E7CB1', '#E08A1E', '#2E9E6E', '#8E5CC2', '#D6578F', '#1F9AA6', '#A0782D', '#6C7A89'];
+export const NO_AREA_COLOR = '#8A857B';
+const HEX = /^#[0-9a-f]{6}$/i;
+/** Цвет области для календаря и списков; без области или с битым цветом — нейтральный. */
+export function areaColor(area) { return area && HEX.test(area.color) ? area.color : NO_AREA_COLOR; }
+/** Следующий цвет палитры для новой области: первый не занятый, иначе по кругу. */
+export function nextAreaColor(areas) {
+  const used = new Set(areas.map((a) => (a.color || '').toLowerCase()));
+  return AREA_COLORS.find((c) => !used.has(c.toLowerCase())) ?? AREA_COLORS[areas.length % AREA_COLORS.length];
+}
 const GROUP = { id: ['s'], title: ['s'], order: ['i', 0] };
 const GOAL = {
   id: ['s'], title: ['s'], icon: ['s', ''], outcome: ['s', ''], criterion: ['s', ''], min: ['s', ''], max: ['s', ''],
@@ -160,6 +172,12 @@ export function validate(obj) {
 const MIGRATIONS = {
   1: (o) => ({ ...o, schemaVersion: 2, tasks: o.tasks.map((t) => ({ ...t, target: null })) }),
   2: v2to3,
+  3: (o) => {
+    // v3 → v4: областям без цвета — цвета палитры по порядку.
+    const sorted = [...o.areas].sort((a, b) => a.order - b.order);
+    const color = new Map(sorted.map((a, i) => [a.id, AREA_COLORS[i % AREA_COLORS.length]]));
+    return { ...o, schemaVersion: 4, areas: o.areas.map((a) => ({ ...a, color: a.color || color.get(a.id) })) };
+  },
 };
 
 // v2 → v3: цели нумеруются вместо иконок; короткие названия и новый порядок исходных целей.

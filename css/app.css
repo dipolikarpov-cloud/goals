@@ -233,15 +233,17 @@ table.metrics td{min-width:104px}
 
 /* Календарь: разовые дедлайны — заливка цветом области, повторы — точки, выбор — кольцо */
 .day.today{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent);font-weight:700}
-.day.deadline{background:var(--c);color:#fff;font-weight:700;box-shadow:0 2px 6px color-mix(in srgb,var(--c) 45%,transparent)}
+.day.deadline{background:var(--sectors,var(--c));color:#fff;font-weight:700;box-shadow:0 2px 6px color-mix(in srgb,var(--c) 45%,transparent)}
 .day.deadline.today{box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),0 2px 6px color-mix(in srgb,var(--c) 45%,transparent)}
 .day.deadline-done{background:color-mix(in srgb,var(--c) 18%,transparent)}
+/* Выполненные дедлайны нескольких областей — те же секторы, но бледные */
+.day.deadline-done[style*="--sectors"]{background:linear-gradient(color-mix(in srgb,var(--card) 82%,transparent) 0 0),var(--sectors)}
+.day.deadline .dnum{text-shadow:0 0 3px rgba(0,0,0,.35)}
+.day.deadline-done .dnum{text-shadow:none}
 .day.picked{outline:2.5px solid var(--text);outline-offset:2px}
 .day.over::after{content:"";position:absolute;top:3px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px var(--card)}
 .dots i{display:block;width:5px;height:5px;border-radius:50%;background:var(--c,var(--muted));opacity:.75}
 .day.deadline .dots i{background:#fff;opacity:.9}
-.stripes{position:absolute;left:22%;right:22%;bottom:5px;display:flex;gap:2px;height:4px}
-.stripes i{flex:1;border-radius:2px;background:var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.9)}
 /* Цвет области: кружок в настройках и точка в строке задачи */
 .swatch{flex:0 0 auto;width:28px;height:28px;min-height:28px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
 .swatch::-webkit-color-swatch-wrapper{padding:0}

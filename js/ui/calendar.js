@@ -21,6 +21,12 @@ export function dayTitle(d) {
   return `${WD_SHORT[new Date(Date.UTC(y, m - 1, day)).getUTCDay()]}, ${dayLabel(d)}`;
 }
 
+/** Равные секторы по часовой стрелке от 12 часов. */
+function sectors(colors) {
+  const step = 360 / colors.length;
+  return `conic-gradient(${colors.map((c, i) => `${c} ${i * step}deg ${(i + 1) * step}deg`).join(', ')})`;
+}
+
 /**
  * Сетка месяца. t — ui.tactics: { anchor, day|null }. Тап по дню выбирает его, повторный — снимает выбор.
  * Тап по дню соседнего месяца переходит к его месяцу и выбирает его.
@@ -82,13 +88,11 @@ export function calendarGrid(state, ui, t, today) {
       h('span', { class: 'dnum' }, String(dd)),
       // Повторы — неявно: маленькие точки цвета области.
       h('span', { class: 'dots', 'aria-hidden': 'true' },
-        colorsOf(e.repeat).slice(0, 3).map((c) => withColor(h('i', {}), c))),
-      // Несколько областей в разовых дедлайнах дня — полоски их цветов внизу ячейки.
-      openColors.length > 1
-        ? h('span', { class: 'stripes', 'aria-hidden': 'true' }, openColors.slice(0, 4).map((c) => withColor(h('i', {}), c)))
-        : null);
-      const main = openColors[0] || doneColors[0];
-      if (main) cell.style.setProperty('--c', main);
+        colorsOf(e.repeat).slice(0, 3).map((c) => withColor(h('i', {}), c))));
+      // Несколько областей в разовых дедлайнах дня — круг делится на равные секторы их цветов.
+      const fill = openColors.length ? openColors : doneColors;
+      if (fill.length) cell.style.setProperty('--c', fill[0]);
+      if (fill.length > 1) cell.style.setProperty('--sectors', sectors(fill));
       cells.push(cell);
     }
   }
